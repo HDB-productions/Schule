@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171534">
+  <title>Sekundenlesen</title>
+  <style>
+    :root {
+      font-family: 'Trebuchet MS', system-ui, sans-serif;
+      color: #f9f7ff;
+      background: #171534;
+      color-scheme: dark;
+      --muted: #d2ccee;
+      --line: #514878;
+      --accent: #ddccff;
+      --gold: #ffe295;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at top, #382858, #171534 72%); }
+    main { width: min(100% - 2rem, 43rem); margin: auto; padding: clamp(1rem, 5vh, 3rem) 0 2rem; }
+    [hidden] { display: none !important; }
+    header { display: flex; align-items: center; gap: .7rem; margin-bottom: 1.35rem; }
+    header span { color: var(--gold); font-size: 1.8rem; }
+    h1 { font-size: clamp(1.45rem, 5vw, 2rem); margin: 0; }
+    h2 { font-size: clamp(1.6rem, 5vw, 2.35rem); margin: 0; }
+    p { line-height: 1.5; margin: .55rem 0 1rem; }
+    .muted, small { color: var(--muted); }
+    small { font-size: .9rem; }
+    .panel { background: #242044; border: 1px solid var(--line); border-radius: 1.65rem; padding: clamp(1rem, 4vw, 2rem); }
+    fieldset { padding: 0; border: 0; margin: 1.25rem 0; min-width: 0; }
+    legend { font-weight: 700; padding: 0; margin-bottom: .55rem; }
+    .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+    .option { display: flex; align-items: flex-start; gap: .55rem; border: 1px solid var(--line); border-radius: .9rem; padding: .7rem; cursor: pointer; }
+    .option:has(:checked) { border-color: var(--accent); background: #3a315b; }
+    .option small { display: block; margin-top: .2rem; }
+    #book-length { width: fit-content; margin-top: .65rem; }
+    input { accent-color: var(--accent); margin: .23rem 0 0; flex: none; }
+    button, textarea, select, input { font: inherit; }
+    button { border: 1px solid transparent; border-radius: .85rem; min-height: 2.75rem; padding: .65rem .95rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+    button:disabled { opacity: .55; cursor: default; }
+    :is(button, summary, textarea, input, select):focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+    .primary { width: 100%; min-height: 3.6rem; font-size: 1.2rem; color: #231535; background: var(--accent); }
+    .primary:hover:not(:disabled) { background: #ecdeff; }
+    .secondary { background: #30284e; color: inherit; border-color: var(--line); }
+    .secondary:hover { background: #413664; }
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: center; gap: .65rem; margin-top: .75rem; }
+    details { margin-top: 1rem; }
+    summary { cursor: pointer; width: fit-content; padding: .4rem 0; }
+    .reader-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem .85rem; }
+    .reader-controls label { font-weight: 700; }
+    .reader-controls details { margin: 0; }
+    .reader-controls details[open] { width: 100%; }
+    select, #reader-name { min-height: 2.75rem; margin: 0; padding: .5rem .65rem; border: 1px solid var(--line); border-radius: .65rem; background: #30284e; color: inherit; }
+    #reader-profile { width: min(100%, 13rem); }
+    #add-reader { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; padding: .25rem 0; }
+    #reader-name { flex: 1; min-width: 10rem; max-width: 100%; }
+    #reader-message { color: var(--muted); }
+    textarea { display: block; width: 100%; min-height: 6rem; padding: .65rem; border-radius: .65rem; border: 1px solid var(--line); background: #171534; color: inherit; resize: vertical; }
+    .round-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .8rem; }
+    #active-reader { display: block; color: var(--muted); overflow-wrap: anywhere; }
+    progress { display: block; width: 100%; height: .5rem; border: 0; border-radius: 1rem; color: var(--accent); background: #171534; }
+    progress::-webkit-progress-bar { background: #171534; border-radius: 1rem; }
+    progress::-webkit-progress-value { background: var(--accent); border-radius: 1rem; }
+    progress::-moz-progress-bar { background: var(--accent); border-radius: 1rem; }
+    .word-card { min-height: clamp(9rem, 32vh, 17rem); display: grid; place-items: center; text-align: center; margin: 1rem 0 .55rem; padding: .7rem; border-radius: 1.2rem; background: #faf5ff; color: #201239; }
+    .reading-word { max-width: 100%; color: #174478; font-family: 'Century Gothic', 'Avenir Next', 'Trebuchet MS', sans-serif; font-size: clamp(2rem, 13vw, 6.2rem); letter-spacing: .015em; line-height: 1.12; overflow-wrap: anywhere; }
+    .reading-word .alternate-syllable { color: #b72e32; }
+    .reading-word.compact { font-size: clamp(1.6rem, 7.5vw, 3.75rem); }
+    #spark { height: 2rem; display: grid; place-items: center; color: var(--gold); font-size: 1.45rem; letter-spacing: .35em; }
+    #spark.shine { animation: shine .8s ease-out both; }
+    @keyframes shine { 0% { opacity: .3; transform: scale(.7); } 45% { opacity: 1; transform: scale(1.12); } 100% { opacity: .85; transform: scale(1); } }
+    .results { text-align: center; }
+    .results details { text-align: left; }
+    #finished { overflow-wrap: anywhere; }
+    #celebration { min-height: 2.3rem; font-size: 2rem; color: var(--gold); letter-spacing: .2em; }
+    #total { display: block; font-size: clamp(2.4rem, 11vw, 4.7rem); line-height: 1.15; margin: .55rem 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #record { color: var(--gold); }
+    #family-award { margin: .85rem auto; padding: .7rem 1rem; border: 1px solid #8a6c58; border-radius: 1rem; background: #3a2850; }
+    #family-award strong { display: block; color: var(--gold); font-size: 1.25rem; }
+    #family-award p { margin: .25rem 0 0; overflow-wrap: anywhere; }
+    #family-stars { color: var(--gold); font-size: 1.65rem; letter-spacing: .15em; animation: shine 1s ease-out both; }
+    #times { list-style: none; margin: 0; padding: 0; }
+    #times li { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+    #times li span:first-child { min-width: 0; overflow-wrap: anywhere; }
+    #times li span:last-child { flex: none; color: var(--muted); }
+    .duel-options { display: grid; gap: .85rem; margin: 1rem 0; }
+    .duel-options label { display: grid; gap: .35rem; font-weight: 700; }
+    .duel-options select { width: 100%; }
+    main:has(#duel:not([hidden])) { width: min(100%, 56rem); padding: 0; }
+    main:has(#duel:not([hidden])) > header { display: none; }
+    #duel { display: grid; grid-template-rows: 1fr auto 1fr; position: relative; min-height: 100dvh; padding: 0 1.3rem 0 0; background: #201a38; }
+    .duel-side { display: grid; grid-template-rows: auto minmax(3rem, 1fr) auto; gap: .5rem; min-width: 0; padding: clamp(.55rem, 2dvh, 1.4rem); text-align: center; }
+    .duel-side[data-side="0"] { transform: rotate(180deg); }
+    .duel-side[data-side="0"].active { background: #423264; }
+    .duel-side[data-side="1"].active { background: #18514e; }
+    .duel-side p { margin: 0; overflow-wrap: anywhere; }
+    .duel-card { display: grid; place-items: center; border-radius: 1rem; min-width: 0; padding: .5rem; background: #30284e; }
+    .duel-side.active .duel-card { background: #faf5ff; }
+    .duel-card .reading-word { font-size: clamp(1.6rem, min(12vw, 9dvh), 5.6rem); }
+    .duel-card .reading-word.compact { font-size: clamp(1rem, min(7.5vw, 5.5dvh), 3.5rem); }
+    .duel-side button { min-height: 2.75rem; }
+    .duel-mid { text-align: center; border-block: 1px solid var(--line); padding: .15rem; }
+    .duel-mid button { min-height: 2rem; padding: .2rem .65rem; font-size: .875rem; }
+    .duel-track { position: absolute; inset: 0 0 0 auto; width: 1.3rem; overflow: hidden; background: #63d4bf; }
+    .duel-fill { position: absolute; inset: 0 0 auto; height: var(--balance, 50%); background: #b49aee; }
+    .duel-center { position: absolute; top: 50%; width: 100%; border-top: 2px dashed #211438; }
+    .duel-divider { position: absolute; top: clamp(0px, calc(var(--balance, 50%) - 3px), calc(100% - 6px)); width: 100%; height: 6px; background: #fff0b3; box-shadow: 0 0 .4rem #211438; }
+    .duel-scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin: 1rem 0; }
+    .duel-scores div { background: #30284e; padding: .7rem; border-radius: .8rem; overflow-wrap: anywhere; }
+    .duel-scores dd { margin: .2rem 0 0; font-size: 1.35rem; font-weight: 700; }
+    #duel-winner { overflow-wrap: anywhere; }
+    #duel-stars { color: var(--gold); font-size: 2rem; }
+    @media (max-width: 340px) { .options { grid-template-columns: 1fr; } }
+    @media (prefers-reduced-motion: reduce) { #spark.shine, #family-stars { animation: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header><span aria-hidden="true">✦</span><h1>Sekundenlesen</h1></header>
+    <section id="setup" class="panel" aria-labelledby="ready">
+      <h2 id="ready" tabindex="-1">Bereit zum Lesen?</h2>
+      <p class="muted">Lies jedes Wort laut vor. Tippt danach auf „Weiter“.</p>
+      <div class="reader-controls">
+        <label for="reader-profile">Wer liest?</label>
+        <select id="reader-profile"></select>
+        <details id="edit-readers">
+          <summary>Spieler hinzufügen</summary>
+          <form id="add-reader">
+            <label for="reader-name">Name</label>
+            <input id="reader-name" type="text" maxlength="32" required>
+            <button class="secondary" type="submit">Hinzufügen</button>
+          </form>
+        </details>
+        <span id="reader-message" role="status" hidden></span>
+      </div>
+      <fieldset>
+        <legend>Wörter</legend>
+        <div class="options">
+          <label class="option"><input type="radio" name="list" value="school" checked><span>Stufe 1<small>18 Wörter · Ziel 15 s</small></span></label>
+          <label class="option"><input type="radio" name="list" value="book"><span>Buchwörter<small id="book-count"></small></span></label>
+        </div>
+        <label id="book-length" class="option" hidden><input id="short-book" type="checkbox" checked><span>Kurze Runde mit 10 Wörtern</span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Wer tippt?</legend>
+        <div class="options">
+          <label class="option"><input type="radio" name="mode" value="solo" checked><span>Ich selbst</span></label>
+          <label class="option"><input type="radio" name="mode" value="together"><span>Jemand hört zu</span></label>
+        </div>
+      </fieldset>
+      <button id="start" class="primary">Runde starten</button>
+      <div class="toolbar"><button id="open-duel" class="secondary">Tablet-Duell</button></div>
+      <p id="empty-book" class="muted" hidden>Trage unten zuerst deine Buchwörter ein.</p>
+      <details id="edit-book">
+        <summary>Buchwörter bearbeiten</summary>
+        <label for="book-words">Trenne die Wörter mit Leerzeichen, Kommas oder Zeilenumbrüchen.</label>
+        <textarea id="book-words" spellcheck="false" placeholder="Hier kommen die Wörter aus deinem Schulbuch hinein."></textarea>
+        <button id="save-book" class="secondary" type="button">Buchwörter speichern</button>
+        <span id="book-message" role="status"></span>
+      </details>
+    </section>
+    <section id="play" class="panel" aria-label="Leserunde" hidden>
+      <div class="round-header"><div><small id="active-reader"></small><strong id="position"></strong></div><button id="stop" class="secondary">Abbrechen</button></div>
+      <progress id="progress" aria-label="Gelesene Wörter"></progress>
+      <div class="word-card"><strong id="word" class="reading-word" aria-live="polite" aria-atomic="true"></strong></div>
+      <div id="spark" aria-hidden="true"></div>
+      <button id="next" class="primary">Weiter</button>
+      <div id="helper" class="toolbar" hidden><button id="practice" class="secondary">Noch üben</button></div>
+    </section>
+    <section id="results" class="panel results" aria-labelledby="finished" hidden>
+      <div id="celebration" aria-hidden="true">✦</div>
+      <h2 id="finished" tabindex="-1">Runde geschafft!</h2>
+      <strong id="total"></strong>
+      <p id="elapsed-label" class="muted"></p>
+      <p id="target"></p>
+      <p id="record"></p>
+      <div id="family-award" hidden>
+        <div id="family-stars" aria-hidden="true">✦ ★ ✦</div>
+        <strong>Familienstern</strong>
+        <p id="family-result"></p>
+      </div>
+      <div class="toolbar">
+        <button id="again" class="primary">Noch eine Runde</button>
+        <button id="retry" class="secondary" hidden>Markierte Wörter üben</button>
+        <button id="home" class="secondary">Zur Auswahl</button>
+      </div>
+      <details id="word-details"><summary>Zeiten pro Wort</summary><ul id="times"></ul></details>
+    </section>
+    <section id="duel-setup" class="panel" aria-labelledby="duel-title" hidden>
+      <h2 id="duel-title" tabindex="-1">Tablet-Duell</h2>
+      <p class="muted">Legt das Tablet im Hochformat zwischen euch. Lest abwechselnd laut und tippt dann auf „Weiter“. Bei fünf Sekunden Vorsprung endet das Duell vorzeitig.</p>
+      <div class="duel-options">
+        <label>Obere Seite <select id="duel-top"></select></label>
+        <label>Untere Seite <select id="duel-bottom"></select></label>
+        <label>Wörter <select id="duel-list">
+          <option value="school">Stufe 1 · 18 Wörter pro Person</option>
+          <option value="short">Buchwörter · 10 pro Person</option>
+          <option value="book">Alle Buchwörter</option>
+        </select></label>
+      </div>
+      <p id="duel-warning" class="muted" hidden>Wählt zwei verschiedene Namen.</p>
+      <button id="duel-start" class="primary">Duell starten</button>
+      <div class="toolbar"><button id="duel-back" class="secondary">Zur Auswahl</button></div>
+    </section>
+    <section id="duel" aria-label="Laufendes Tablet-Duell" hidden>
+      <div class="duel-side" data-side="0">
+        <p><strong id="duel-name-0"></strong> · <span id="duel-count-0"></span></p>
+        <div class="duel-card"><strong id="duel-word-0" class="reading-word" aria-live="polite"></strong><span id="duel-wait-0">Warte auf deinen Zug</span></div>
+        <button id="duel-next-0" class="primary" disabled>Weiter</button>
+      </div>
+      <div class="duel-mid"><button id="duel-stop" class="secondary">Abbrechen</button></div>
+      <div class="duel-side" data-side="1">
+        <p><strong id="duel-name-1"></strong> · <span id="duel-count-1"></span></p>
+        <div class="duel-card"><strong id="duel-word-1" class="reading-word" aria-live="polite"></strong><span id="duel-wait-1">Warte auf deinen Zug</span></div>
+        <button id="duel-next-1" class="primary" disabled>Weiter</button>
+      </div>
+      <div id="duel-track" class="duel-track" aria-hidden="true"><div class="duel-fill"></div><div class="duel-center"></div><div class="duel-divider"></div></div>
+    </section>
+    <section id="duel-results" class="panel results" aria-labelledby="duel-winner" hidden>
+      <div id="duel-stars" aria-hidden="true">✦ ★ ✦</div>
+      <h2 id="duel-winner" tabindex="-1"></h2>
+      <p id="duel-margin"></p>
+      <dl id="duel-scores" class="duel-scores"></dl>
+      <button id="duel-again" class="primary">Revanche</button>
+      <div class="toolbar"><button id="duel-change" class="secondary">Duell-Auswahl</button></div>
+    </section>
+  </main>
+  <script>
+    'use strict';
+    const SCHOOL_WORDS = ['die', 'in', 'das', 'ein', 'blau', 'mit', 'und', 'der', 'auf', 'hat', 'war', 'ich', 'dann', 'ist', 'sich', 'also', 'sie', 'da'];
+    const BOOK_READINGS = [
+      'Mi|mi', 'Mi|o', 'Mo|mo', 'Mi|a', 'im', 'O|ma', 'am', 'Ma|ma', 'Me|mo', 'ist',
+      'und', 'sind', 'Pa|pa', 'Mu|li', 'La|ma', 'Le|a', 'Li|li', 'malt', 'Ti|la', 'To|to',
+      'Ti|mo', 'ruft', 'i|a', 'Ri|a', 'Ti|lo', 'Sa|mi|ra', 'Sa|ra', 'mag', 'mit', 'Sa|la|mi',
+      'Me|si', 'Wa|li', 'Wi|to', 'Was', 'los', 'Al|le', 'Wo', 'A|dem', 'Da'
+    ];
+    const syllablesByWord = new Map(['al|so', ...BOOK_READINGS].map(reading => {
+      const syllables = reading.split('|');
+      return [syllables.join(''), syllables];
+    }));
+    const BOOK_WORDS = BOOK_READINGS.map(reading => reading.replaceAll('|', ''));
+    const SHORT_BOOK_LENGTH = 10;
+    const SCHOOL_TARGET_MS = 15000;
+    const STORAGE_KEY = 'sekundenlesen-v1';
+    const FAST_FEEDBACK_MIN_SAMPLES = 2;
+    const MIN_ADVANCE_MS = 180;
+    const formatSeconds = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const formatNames = new Intl.ListFormat('de-DE');
+    const byId = id => document.getElementById(id);
+    const screens = ['setup', 'play', 'results', 'duel-setup', 'duel', 'duel-results'];
+    const DUEL_WIN_MS = 5000;
+
+    let storageAvailable = true;
+    const data = { book: [...BOOK_WORDS], readers: ['Nele', 'Finn', 'Mama', 'Papa'].map(createReader), selectedReader: 0 };
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (Array.isArray(saved?.book)) data.book = saved.book;
+      if (saved?.readers?.length) {
+        data.readers = saved.readers;
+        if (data.readers[saved.selectedReader]) data.selectedReader = saved.selectedReader;
+      } else if (saved?.records && saved.samples) {
+        data.readers[0].records = saved.records;
+        data.readers[0].samples = saved.samples;
+      }
+    } catch {
+      storageAvailable = false;
+    }
+    let round;
+    let duel;
+
+    function createReader(name) {
+      return { name, records: {}, samples: {} };
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        storageAvailable = true;
+      } catch {
+        storageAvailable = false;
+      }
+    }
+
+    function seconds(milliseconds) {
+      return `${formatSeconds.format(milliseconds / 1000)} s`;
+    }
+
+    function show(screen, focusId) {
+      for (const id of screens) byId(id).hidden = id !== screen;
+      byId(focusId).focus();
+    }
+
+    function choice(name) {
+      return document.querySelector(`input[name="${name}"]:checked`).value;
+    }
+
+    function refreshReaders() {
+      const select = byId('reader-profile');
+      select.replaceChildren(...data.readers.map((reader, index) => new Option(reader.name, index)));
+      select.value = data.selectedReader;
+    }
+
+    function refreshSetup() {
+      const count = data.book.length;
+      byId('book-count').textContent = count === 1 ? '1 Wort' : `${count} Wörter`;
+      const bookSelected = choice('list') === 'book';
+      byId('book-length').hidden = !bookSelected || count <= SHORT_BOOK_LENGTH;
+      const empty = bookSelected && count === 0;
+      byId('start').disabled = empty;
+      byId('empty-book').hidden = !empty;
+      if (empty) byId('edit-book').open = true;
+    }
+
+    function shuffle(words) {
+      const result = [...words];
+      for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+      }
+      return result;
+    }
+
+    function startRound(list, mode, words, { reader = data.readers[data.selectedReader], isPractice = false, short = false } = {}) {
+      if (!words.length) return;
+      const deck = shuffle(words);
+      if (short && deck.length > SHORT_BOOK_LENGTH) deck.length = SHORT_BOOK_LENGTH;
+      if (deck.length > 1 && round?.deck.length === deck.length && deck.every((word, index) => word === round.deck[index])) {
+        [deck[0], deck[1]] = [deck[1], deck[0]];
+      }
+      round = {
+        list, mode, words, deck, reader, isPractice, short, entries: [], shownAt: 0,
+        recordKey: isPractice || short ? null : JSON.stringify([list, mode, [...words].sort()])
+      };
+      byId('active-reader').textContent = reader.name;
+      byId('helper').hidden = mode === 'solo';
+      byId('progress').max = deck.length;
+      show('play', 'next');
+      showWord();
+    }
+
+    function showWord(fast = false) {
+      const index = round.entries.length;
+      const word = round.deck[index];
+      byId('position').textContent = `Wort ${index + 1} von ${round.deck.length}`;
+      byId('progress').value = index;
+      renderWord(byId('word'), word);
+      byId('next').textContent = index + 1 === round.deck.length ? 'Fertig' : 'Weiter';
+      const spark = byId('spark');
+      spark.classList.remove('shine');
+      spark.textContent = fast ? '✧ ✦ ✧' : '';
+      if (fast) {
+        void spark.offsetWidth;
+        spark.classList.add('shine');
+      }
+      round.shownAt = performance.now();
+    }
+
+    function renderWord(wordDisplay, word) {
+      const syllables = syllablesByWord.get(word) ?? [word];
+      wordDisplay.replaceChildren(...syllables.map((syllable, position) => {
+        const part = document.createElement('span');
+        part.textContent = syllable;
+        part.classList.toggle('alternate-syllable', position % 2 === 1);
+        return part;
+      }));
+      wordDisplay.classList.toggle('compact', word.length > 9);
+    }
+
+    function advance(needsPractice) {
+      if (byId('play').hidden) return;
+      const duration = performance.now() - round.shownAt;
+      if (duration < MIN_ADVANCE_MS) return;
+      const word = round.deck[round.entries.length];
+      const sampleKey = JSON.stringify([round.mode, word]);
+      const previous = round.reader.samples[sampleKey];
+      const fast = !needsPractice && previous?.count >= FAST_FEEDBACK_MIN_SAMPLES && duration < previous.total / previous.count;
+      round.entries.push({ word, duration, needsPractice, sampleKey, fast });
+      if (round.entries.length === round.deck.length) finishRound();
+      else showWord(fast);
+    }
+
+    function finishRound() {
+      const elapsed = round.entries.reduce((sum, entry) => sum + entry.duration, 0);
+      const marked = round.entries.filter(entry => entry.needsPractice);
+      const hasTarget = round.list === 'school' && !round.isPractice;
+      const meetsTarget = hasTarget && elapsed <= SCHOOL_TARGET_MS && marked.length === 0;
+      const { reader, recordKey } = round;
+      const previousBest = reader.records[recordKey];
+      const eligible = recordKey !== null && marked.length === 0;
+      const best = eligible && (previousBest === undefined || elapsed < previousBest);
+      if (best) reader.records[recordKey] = elapsed;
+      const beaten = eligible ? data.readers.filter(other => other !== reader && elapsed < other.records[recordKey]) : [];
+
+      for (const entry of round.entries) {
+        if (entry.needsPractice) continue;
+        const sample = reader.samples[entry.sampleKey] ?? { count: 0, total: 0 };
+        sample.count++;
+        sample.total += entry.duration;
+        reader.samples[entry.sampleKey] = sample;
+      }
+      saveData();
+
+      byId('celebration').textContent = meetsTarget || (best && previousBest !== undefined) ? '✧ ✦ ✧' : '✦';
+      byId('finished').textContent = `${reader.name}, Runde geschafft!`;
+      byId('total').textContent = seconds(elapsed);
+      const count = round.entries.length;
+      byId('elapsed-label').textContent = `${count === 1 ? '1 Wort' : `${count} Wörter`} · Ø ${seconds(elapsed / count)} pro Wort`;
+      byId('target').textContent = hasTarget ? (meetsTarget ? '15-Sekunden-Ziel geschafft!' : 'Ziel für Stufe 1 · 15 s') : '';
+      const record = best && previousBest !== undefined ? 'Neue Bestzeit!' : '';
+      const bestTime = reader.records[recordKey];
+      const recordText = record || (bestTime !== undefined ? `Bestzeit · ${seconds(bestTime)}` : '');
+      byId('record').textContent = [recordText, storageAvailable ? '' : 'Der Browser speichert die Werte nur bis zum Schließen der Seite.'].filter(Boolean).join(' ');
+      byId('family-award').hidden = beaten.length === 0;
+      byId('family-result').textContent = beaten.length ? `Du warst schneller als ${formatNames.format(beaten.map(other => other.name))}!` : '';
+      byId('retry').hidden = marked.length === 0;
+      byId('word-details').open = false;
+      byId('times').replaceChildren(...round.entries.map(entry => {
+        const row = document.createElement('li');
+        const word = document.createElement('span');
+        const time = document.createElement('span');
+        word.textContent = entry.word;
+        time.textContent = entry.needsPractice ? `Noch üben · ${seconds(entry.duration)}` : `${entry.fast ? '✦ ' : ''}${seconds(entry.duration)}`;
+        row.append(word, time);
+        return row;
+      }));
+      show('results', 'finished');
+    }
+
+    function openDuelSetup() {
+      const top = byId('duel-top');
+      const bottom = byId('duel-bottom');
+      const topReader = top.value || String(data.selectedReader);
+      const bottomReader = bottom.value || String(data.selectedReader === 0 ? 1 : 0);
+      for (const select of [top, bottom]) {
+        select.replaceChildren(...data.readers.map((reader, index) => new Option(reader.name, index)));
+      }
+      top.value = topReader;
+      bottom.value = bottomReader;
+      const lists = byId('duel-list');
+      lists.querySelector('[value="short"]').disabled = data.book.length <= SHORT_BOOK_LENGTH;
+      lists.querySelector('[value="book"]').disabled = data.book.length === 0;
+      if (lists.selectedOptions[0].disabled) lists.value = 'school';
+      refreshDuelPlayers();
+      show('duel-setup', 'duel-title');
+    }
+
+    function refreshDuelPlayers() {
+      const sameReader = byId('duel-top').value === byId('duel-bottom').value;
+      byId('duel-start').disabled = sameReader;
+      byId('duel-warning').hidden = !sameReader;
+    }
+
+    function opponentDeck(deck) {
+      if (deck.length < 3) return [...deck].reverse();
+      // Both sides get the same words. Avoid showing the word just read on the other side.
+      for (let attempt = 0; attempt < 24; attempt++) {
+        const opponent = shuffle(deck);
+        if (opponent.every((word, index) => word !== deck[index] && word !== deck[index + 1])) return opponent;
+      }
+      return [...deck.slice(2), ...deck.slice(0, 2)];
+    }
+
+    function startDuel() {
+      if (byId('duel-start').disabled) return;
+      const list = byId('duel-list').value;
+      const words = list === 'school' ? SCHOOL_WORDS : data.book;
+      const deck = shuffle(words).slice(0, list === 'short' ? SHORT_BOOK_LENGTH : words.length);
+      if (!deck.length) return;
+      const firstSide = byId('duel-results').hidden ? 1 : 1 - duel.firstSide;
+      const decks = [opponentDeck(deck), deck];
+      if (firstSide === 0) decks.reverse();
+      duel = {
+        sides: ['duel-top', 'duel-bottom'].map((id, side) => ({
+          name: data.readers[Number(byId(id).value)].name, deck: decks[side], elapsed: 0
+        })),
+        firstSide, turn: 0, shownAt: 0, frame: 0, finishTimer: 0, ended: false
+      };
+      for (const [side, player] of duel.sides.entries()) byId(`duel-name-${side}`).textContent = player.name;
+      setDuelBalance(0);
+      show('duel', 'duel-stop');
+      showDuelTurn();
+      duel.frame = requestAnimationFrame(moveDuelDivider);
+    }
+
+    function duelActiveSide() {
+      return (duel.firstSide + duel.turn) % 2;
+    }
+
+    function showDuelTurn() {
+      const activeSide = duelActiveSide();
+      for (const [side, player] of duel.sides.entries()) {
+        const active = side === activeSide;
+        const index = Math.floor((duel.turn + Number(side !== activeSide)) / 2);
+        const display = byId(`duel-word-${side}`);
+        const next = byId(`duel-next-${side}`);
+        byId(`duel-count-${side}`).textContent = active ? `Wort ${index + 1} von ${player.deck.length}` : `${index} von ${player.deck.length} gelesen`;
+        next.closest('.duel-side').classList.toggle('active', active);
+        byId(`duel-wait-${side}`).hidden = active;
+        display.hidden = !active;
+        if (active) renderWord(display, player.deck[index]);
+        else display.replaceChildren();
+        next.disabled = !active;
+      }
+      byId(`duel-next-${activeSide}`).focus({ preventScroll: true });
+      duel.shownAt = performance.now();
+    }
+
+    function setDuelBalance(difference, limit = 1) {
+      const ratio = Math.max(-limit, Math.min(limit, difference / DUEL_WIN_MS));
+      byId('duel-track').style.setProperty('--balance', `${50 - ratio * 50}%`);
+    }
+
+    function moveDuelDivider() {
+      const liveTime = performance.now() - duel.shownAt;
+      const difference = duel.sides[0].elapsed - duel.sides[1].elapsed;
+      const direction = duelActiveSide() === 0 ? 1 : -1;
+      // An unfinished pair can move the divider, but only a finished pair can reach the edge.
+      setDuelBalance(difference + direction * liveTime, .98);
+      duel.frame = requestAnimationFrame(moveDuelDivider);
+    }
+
+    function advanceDuel(side) {
+      if (byId('duel').hidden || duel.ended || side !== duelActiveSide()) return;
+      const elapsed = performance.now() - duel.shownAt;
+      if (elapsed < MIN_ADVANCE_MS) return;
+      duel.sides[side].elapsed += elapsed;
+      duel.turn++;
+      const difference = duel.sides[0].elapsed - duel.sides[1].elapsed;
+      const reachedEdge = Math.abs(difference) >= DUEL_WIN_MS;
+      if (duel.turn % 2 === 0 && (reachedEdge || duel.turn === duel.sides[0].deck.length * 2)) {
+        finishDuel(difference, reachedEdge);
+      } else {
+        showDuelTurn();
+      }
+    }
+
+    function finishDuel(difference, reachedEdge) {
+      duel.ended = true;
+      cancelAnimationFrame(duel.frame);
+      setDuelBalance(difference);
+      for (const side of [0, 1]) byId(`duel-next-${side}`).disabled = true;
+      const [top, bottom] = duel.sides;
+      const winner = Math.round(top.elapsed / 10) === Math.round(bottom.elapsed / 10) ? null : (difference > 0 ? bottom : top);
+      byId('duel-stars').hidden = !winner;
+      byId('duel-winner').textContent = winner ? `${winner.name} gewinnt!` : 'Unentschieden!';
+      byId('duel-margin').textContent = winner ? `${seconds(Math.abs(difference))} Vorsprung · ${duel.turn / 2} Wörter pro Person` : `${duel.turn / 2} Wörter pro Person`;
+      byId('duel-scores').replaceChildren(...duel.sides.map(player => {
+        const score = document.createElement('div');
+        const name = document.createElement('dt');
+        const time = document.createElement('dd');
+        name.textContent = player.name;
+        time.textContent = seconds(player.elapsed);
+        score.append(name, time);
+        return score;
+      }));
+      if (reachedEdge) duel.finishTimer = setTimeout(() => show('duel-results', 'duel-winner'), 500);
+      else show('duel-results', 'duel-winner');
+    }
+
+    byId('book-words').value = data.book.join('\n');
+    refreshReaders();
+    refreshSetup();
+    byId('reader-profile').addEventListener('change', event => {
+      data.selectedReader = Number(event.target.value);
+      byId('reader-message').hidden = true;
+      saveData();
+    });
+    byId('add-reader').addEventListener('submit', event => {
+      event.preventDefault();
+      const input = byId('reader-name');
+      const name = input.value.trim().normalize('NFC');
+      const message = byId('reader-message');
+      message.hidden = false;
+      if (!name || data.readers.some(reader => reader.name.toLocaleLowerCase('de') === name.toLocaleLowerCase('de'))) {
+        message.textContent = name ? 'Diesen Namen gibt es schon.' : 'Gib einen Namen ein.';
+        input.focus();
+        return;
+      }
+      data.readers.push(createReader(name));
+      data.selectedReader = data.readers.length - 1;
+      saveData();
+      refreshReaders();
+      input.value = '';
+      byId('edit-readers').open = false;
+      message.textContent = storageAvailable ? `${name} wurde hinzugefügt.` : `${name} spielt mit, bis du die Seite schließt.`;
+      byId('reader-profile').focus();
+    });
+    document.querySelectorAll('input[name="list"]').forEach(input => input.addEventListener('change', refreshSetup));
+    byId('save-book').addEventListener('click', () => {
+      data.book = [...new Set(byId('book-words').value.normalize('NFC').split(/[\s,;]+/u).filter(Boolean))];
+      byId('book-words').value = data.book.join('\n');
+      saveData();
+      refreshSetup();
+      byId('book-message').textContent = storageAvailable ? 'Gespeichert.' : 'Bis zum Schließen der Seite übernommen.';
+    });
+    byId('start').addEventListener('click', () => {
+      const list = choice('list');
+      const short = list === 'book' && data.book.length > SHORT_BOOK_LENGTH && byId('short-book').checked;
+      startRound(list, choice('mode'), list === 'school' ? SCHOOL_WORDS : data.book, { short });
+    });
+    byId('next').addEventListener('click', () => advance(false));
+    byId('practice').addEventListener('click', () => advance(true));
+    byId('again').addEventListener('click', () => startRound(round.list, round.mode, round.words, round));
+    byId('retry').addEventListener('click', () => {
+      const marked = round.entries.filter(entry => entry.needsPractice).map(entry => entry.word);
+      startRound(round.list, round.mode, marked, { reader: round.reader, isPractice: true });
+    });
+    for (const id of ['stop', 'home']) byId(id).addEventListener('click', () => show('setup', 'ready'));
+    for (const id of ['open-duel', 'duel-change']) byId(id).addEventListener('click', openDuelSetup);
+    for (const id of ['duel-start', 'duel-again']) byId(id).addEventListener('click', startDuel);
+    for (const id of ['duel-top', 'duel-bottom']) byId(id).addEventListener('change', refreshDuelPlayers);
+    for (const side of [0, 1]) byId(`duel-next-${side}`).addEventListener('click', () => advanceDuel(side));
+    byId('duel-back').addEventListener('click', () => show('setup', 'open-duel'));
+    byId('duel-stop').addEventListener('click', () => {
+      cancelAnimationFrame(duel.frame);
+      clearTimeout(duel.finishTimer);
+      openDuelSetup();
+    });
+    document.addEventListener('keydown', event => {
+      if ((byId('play').hidden && byId('duel').hidden) || !['Enter', ' '].includes(event.key)) return;
+      if (event.repeat) event.preventDefault();
+    });
+  </script>
+</body>
+</html>
