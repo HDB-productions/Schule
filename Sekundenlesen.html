@@ -63,12 +63,24 @@
     progress::-webkit-progress-bar { background: #171534; border-radius: 1rem; }
     progress::-webkit-progress-value { background: var(--accent); border-radius: 1rem; }
     progress::-moz-progress-bar { background: var(--accent); border-radius: 1rem; }
-    .word-card { min-height: clamp(9rem, 32vh, 17rem); display: grid; place-items: center; text-align: center; margin: 1rem 0 .55rem; padding: .7rem; border-radius: 1.2rem; background: #faf5ff; color: #201239; }
+    .spark-stage { position: relative; isolation: isolate; }
+    .word-card { min-height: clamp(9rem, 32vh, 17rem); display: grid; place-items: center; text-align: center; margin: 1rem 0 1.3rem; padding: .7rem; border-radius: 1.2rem; background: #faf5ff; color: #201239; }
+    .word-card .reading-word { position: relative; z-index: 1; }
     .reading-word { max-width: 100%; color: #174478; font-family: 'Century Gothic', 'Avenir Next', 'Trebuchet MS', sans-serif; font-size: clamp(2rem, 13vw, 6.2rem); letter-spacing: .015em; line-height: 1.12; overflow-wrap: anywhere; }
     .reading-word .alternate-syllable { color: #b72e32; }
     .reading-word.compact { font-size: clamp(1.6rem, 7.5vw, 3.75rem); }
-    #spark { height: 2rem; display: grid; place-items: center; color: var(--gold); font-size: 1.45rem; letter-spacing: .35em; }
-    #spark.shine { animation: shine .8s ease-out both; }
+    .spark-layer { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; overflow: hidden; }
+    #result-spark { z-index: -1; }
+    .spark-glow { position: absolute; inset: 0; background: radial-gradient(ellipse at 0% 0%, #ffc55c9c, transparent 55%), radial-gradient(ellipse at 100% 100%, #c89dffb0, transparent 55%); animation: spark-glow .95s ease-out both; }
+    .spark-particle { position: absolute; color: #a56505; font-weight: 700; line-height: 1; animation: spark-particle .76s ease-out both; }
+    .spark-particle:nth-child(3n) { color: #794fc0; }
+    #result-spark .spark-particle { color: var(--gold); }
+    @keyframes spark-glow { 0%, 100% { opacity: 0; } 24% { opacity: .8; } }
+    @keyframes spark-particle {
+      0% { opacity: 0; transform: translate(-50%, .65rem) rotate(-24deg) scale(.25); }
+      22% { opacity: .9; }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--drift)), -2rem) rotate(32deg) scale(1.25); }
+    }
     @keyframes shine { 0% { opacity: .3; transform: scale(.7); } 45% { opacity: 1; transform: scale(1.12); } 100% { opacity: .85; transform: scale(1); } }
     .results { text-align: center; }
     .results details { text-align: left; }
@@ -112,7 +124,12 @@
     #duel-winner { overflow-wrap: anywhere; }
     #duel-stars { color: var(--gold); font-size: 2rem; }
     @media (max-width: 340px) { .options { grid-template-columns: 1fr; } }
-    @media (prefers-reduced-motion: reduce) { #spark.shine, #family-stars { animation: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      #family-stars { animation: none; }
+      .spark-glow { display: none; }
+      .spark-particle { animation: spark-still .65s linear both; transform: translate(-50%, -50%); }
+    }
+    @keyframes spark-still { 0%, 75% { opacity: .75; } 100% { opacity: 0; } }
   </style>
 </head>
 <body>
@@ -149,8 +166,12 @@
           <label class="option"><input type="radio" name="mode" value="together"><span>Jemand hört zu</span></label>
         </div>
       </fieldset>
-      <button id="start" class="primary">Runde starten</button>
-      <div class="toolbar"><button id="open-duel" class="secondary">Tablet-Duell</button></div>
+      <button id="start" class="primary">Prüfung starten</button>
+      <div class="toolbar">
+        <button id="start-training" class="secondary">Training starten</button>
+        <button id="open-duel" class="secondary">Tablet-Duell</button>
+      </div>
+      <p id="training-message" class="muted" role="status" hidden></p>
       <p id="empty-book" class="muted" hidden>Trage unten zuerst deine Buchwörter ein.</p>
       <details id="edit-book">
         <summary>Buchwörter bearbeiten</summary>
@@ -163,12 +184,15 @@
     <section id="play" class="panel" aria-label="Leserunde" hidden>
       <div class="round-header"><div><small id="active-reader"></small><strong id="position"></strong></div><button id="stop" class="secondary">Abbrechen</button></div>
       <progress id="progress" aria-label="Gelesene Wörter"></progress>
-      <div class="word-card"><strong id="word" class="reading-word" aria-live="polite" aria-atomic="true"></strong></div>
-      <div id="spark" aria-hidden="true"></div>
+      <div class="word-card spark-stage">
+        <div id="spark" class="spark-layer" aria-hidden="true"></div>
+        <strong id="word" class="reading-word" aria-live="polite" aria-atomic="true"></strong>
+      </div>
       <button id="next" class="primary">Weiter</button>
       <div id="helper" class="toolbar" hidden><button id="practice" class="secondary">Noch üben</button></div>
     </section>
-    <section id="results" class="panel results" aria-labelledby="finished" hidden>
+    <section id="results" class="panel results spark-stage" aria-labelledby="finished" hidden>
+      <div id="result-spark" class="spark-layer" aria-hidden="true"></div>
       <div id="celebration" aria-hidden="true">✦</div>
       <h2 id="finished" tabindex="-1">Runde geschafft!</h2>
       <strong id="total"></strong>
@@ -225,6 +249,12 @@
       <button id="duel-again" class="primary">Revanche</button>
       <div class="toolbar"><button id="duel-change" class="secondary">Duell-Auswahl</button></div>
     </section>
+    <section id="training-results" class="panel results" aria-labelledby="training-finished" hidden>
+      <h2 id="training-finished" tabindex="-1"></h2>
+      <p id="training-count" class="muted"></p>
+      <button id="training-again" class="primary">Weiter trainieren</button>
+      <div class="toolbar"><button id="training-home" class="secondary">Zur Auswahl</button></div>
+    </section>
   </main>
   <script>
     'use strict';
@@ -245,10 +275,13 @@
     const STORAGE_KEY = 'sekundenlesen-v1';
     const FAST_FEEDBACK_MIN_SAMPLES = 2;
     const MIN_ADVANCE_MS = 180;
+    const TRAINING_ATTEMPTS = 10;
+    const TRAINING_WORDS = 4;
+    const SPARK_LOCATIONS = [[8, 26], [18, 14], [31, 13], [45, 17], [62, 15], [76, 12], [91, 23], [8, 71], [17, 86], [31, 90], [49, 85], [64, 89], [80, 86], [92, 70]];
     const formatSeconds = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const formatNames = new Intl.ListFormat('de-DE');
     const byId = id => document.getElementById(id);
-    const screens = ['setup', 'play', 'results', 'duel-setup', 'duel', 'duel-results'];
+    const screens = ['setup', 'play', 'results', 'duel-setup', 'duel', 'duel-results', 'training-results'];
     const DUEL_WIN_MS = 5000;
 
     let storageAvailable = true;
@@ -258,6 +291,7 @@
       if (Array.isArray(saved?.book)) data.book = saved.book;
       if (saved?.readers?.length) {
         data.readers = saved.readers;
+        for (const reader of data.readers) reader.recent ??= {};
         if (data.readers[saved.selectedReader]) data.selectedReader = saved.selectedReader;
       } else if (saved?.records && saved.samples) {
         data.readers[0].records = saved.records;
@@ -268,9 +302,10 @@
     }
     let round;
     let duel;
+    let training;
 
     function createReader(name) {
-      return { name, records: {}, samples: {} };
+      return { name, records: {}, samples: {}, recent: {} };
     }
 
     function saveData() {
@@ -309,6 +344,8 @@
       const empty = bookSelected && count === 0;
       byId('start').disabled = empty;
       byId('empty-book').hidden = !empty;
+      byId('start-training').disabled = empty;
+      byId('training-message').hidden = true;
       if (empty) byId('edit-book').open = true;
     }
 
@@ -332,9 +369,13 @@
         list, mode, words, deck, reader, isPractice, short, entries: [], shownAt: 0,
         recordKey: isPractice || short ? null : JSON.stringify([list, mode, [...words].sort()])
       };
-      byId('active-reader').textContent = reader.name;
+      training = undefined;
+      byId('active-reader').textContent = `${reader.name} · ${isPractice ? 'Markierte Wörter' : 'Prüfung'}`;
       byId('helper').hidden = mode === 'solo';
+      byId('progress').hidden = false;
+      byId('stop').textContent = 'Abbrechen';
       byId('progress').max = deck.length;
+      byId('spark').replaceChildren();
       show('play', 'next');
       showWord();
     }
@@ -346,14 +387,25 @@
       byId('progress').value = index;
       renderWord(byId('word'), word);
       byId('next').textContent = index + 1 === round.deck.length ? 'Fertig' : 'Weiter';
-      const spark = byId('spark');
-      spark.classList.remove('shine');
-      spark.textContent = fast ? '✧ ✦ ✧' : '';
-      if (fast) {
-        void spark.offsetWidth;
-        spark.classList.add('shine');
-      }
+      if (fast) flashSparks(byId('spark'));
       round.shownAt = performance.now();
+    }
+
+    function flashSparks(layer) {
+      const glow = document.createElement('span');
+      glow.className = 'spark-glow';
+      const particles = SPARK_LOCATIONS.map(([left, top], index) => {
+        const star = document.createElement('span');
+        star.className = 'spark-particle';
+        star.textContent = index % 3 === 0 ? '✧' : '✦';
+        star.style.left = `${left}%`;
+        star.style.top = `${top}%`;
+        star.style.fontSize = `${.7 + (index % 5) * .24}rem`;
+        star.style.setProperty('--drift', left < 50 ? '-.8rem' : '.8rem');
+        star.style.animationDelay = `${(index % 4) * 35}ms`;
+        return star;
+      });
+      layer.replaceChildren(glow, ...particles);
     }
 
     function renderWord(wordDisplay, word) {
@@ -374,7 +426,7 @@
       const word = round.deck[round.entries.length];
       const sampleKey = JSON.stringify([round.mode, word]);
       const previous = round.reader.samples[sampleKey];
-      const fast = !needsPractice && previous?.count >= FAST_FEEDBACK_MIN_SAMPLES && duration < previous.total / previous.count;
+      const fast = !round.isPractice && !needsPractice && previous?.count >= FAST_FEEDBACK_MIN_SAMPLES && duration < previous.total / previous.count;
       round.entries.push({ word, duration, needsPractice, sampleKey, fast });
       if (round.entries.length === round.deck.length) finishRound();
       else showWord(fast);
@@ -394,6 +446,8 @@
 
       for (const entry of round.entries) {
         if (entry.needsPractice) continue;
+        rememberAttempt(reader, entry.word, entry.duration);
+        if (round.isPractice) continue;
         const sample = reader.samples[entry.sampleKey] ?? { count: 0, total: 0 };
         sample.count++;
         sample.total += entry.duration;
@@ -424,7 +478,78 @@
         row.append(word, time);
         return row;
       }));
+      const resultSpark = byId('result-spark');
+      resultSpark.replaceChildren();
       show('results', 'finished');
+      if (round.entries.at(-1).fast) flashSparks(resultSpark);
+    }
+
+    function rememberAttempt(reader, word, duration) {
+      const key = JSON.stringify(word);
+      const times = reader.recent[key] ?? [];
+      reader.recent[key] = [...times.slice(1 - TRAINING_ATTEMPTS), duration];
+    }
+
+    function trainingAverage(reader, word) {
+      const times = reader.recent[JSON.stringify(word)];
+      if (times?.length) return times.reduce((sum, time) => sum + time, 0) / times.length;
+      // Older versions stored an exam total and count, so only use them until new readings exist.
+      const legacy = ['solo', 'together'].map(mode => reader.samples[JSON.stringify([mode, word])]).filter(Boolean);
+      const count = legacy.reduce((sum, sample) => sum + sample.count, 0);
+      return count ? legacy.reduce((sum, sample) => sum + sample.total, 0) / count : undefined;
+    }
+
+    function trainingWords(reader, words) {
+      return words.map(word => ({ word, average: trainingAverage(reader, word) }))
+        .filter(entry => entry.average !== undefined)
+        .sort((a, b) => b.average - a.average || a.word.localeCompare(b.word, 'de'))
+        .slice(0, TRAINING_WORDS)
+        .map(entry => entry.word);
+    }
+
+    function startTraining(reader, words, previousWord) {
+      const message = byId('training-message');
+      if (trainingWords(reader, words).length < 2) {
+        message.textContent = words.length < 2
+          ? 'Zum Trainieren braucht die Liste mindestens zwei Wörter.'
+          : 'Lies zuerst eine Prüfung für diese Wortliste. Danach kannst du mit deinen langsamsten Wörtern trainieren.';
+        message.hidden = false;
+        return;
+      }
+      message.hidden = true;
+      training = { reader, words, word: previousWord, count: 0, shownAt: 0 };
+      byId('active-reader').textContent = `${reader.name} · Training`;
+      byId('helper').hidden = true;
+      byId('progress').hidden = true;
+      byId('stop').textContent = 'Beenden';
+      byId('next').textContent = 'Weiter';
+      byId('spark').replaceChildren();
+      show('play', 'next');
+      showTrainingWord();
+    }
+
+    function showTrainingWord() {
+      const candidates = trainingWords(training.reader, training.words).filter(word => word !== training.word);
+      training.word = candidates[Math.floor(Math.random() * candidates.length)];
+      byId('position').textContent = `Wort ${training.count + 1}`;
+      renderWord(byId('word'), training.word);
+      training.shownAt = performance.now();
+    }
+
+    function advanceTraining() {
+      const duration = performance.now() - training.shownAt;
+      if (duration < MIN_ADVANCE_MS) return;
+      rememberAttempt(training.reader, training.word, duration);
+      training.count++;
+      saveData();
+      showTrainingWord();
+    }
+
+    function finishTraining() {
+      byId('training-finished').textContent = `${training.reader.name}, Training beendet!`;
+      const count = training.count;
+      byId('training-count').textContent = count === 1 ? '1 Wort geübt' : `${count} Wörter geübt`;
+      show('training-results', 'training-finished');
     }
 
     function openDuelSetup() {
@@ -564,6 +689,7 @@
     byId('reader-profile').addEventListener('change', event => {
       data.selectedReader = Number(event.target.value);
       byId('reader-message').hidden = true;
+      byId('training-message').hidden = true;
       saveData();
     });
     byId('add-reader').addEventListener('submit', event => {
@@ -583,6 +709,7 @@
       refreshReaders();
       input.value = '';
       byId('edit-readers').open = false;
+      byId('training-message').hidden = true;
       message.textContent = storageAvailable ? `${name} wurde hinzugefügt.` : `${name} spielt mit, bis du die Seite schließt.`;
       byId('reader-profile').focus();
     });
@@ -599,14 +726,23 @@
       const short = list === 'book' && data.book.length > SHORT_BOOK_LENGTH && byId('short-book').checked;
       startRound(list, choice('mode'), list === 'school' ? SCHOOL_WORDS : data.book, { short });
     });
-    byId('next').addEventListener('click', () => advance(false));
+    byId('start-training').addEventListener('click', () => startTraining(data.readers[data.selectedReader], choice('list') === 'school' ? SCHOOL_WORDS : data.book));
+    byId('training-again').addEventListener('click', () => startTraining(training.reader, training.words, training.word));
+    byId('next').addEventListener('click', () => {
+      if (training) advanceTraining();
+      else advance(false);
+    });
     byId('practice').addEventListener('click', () => advance(true));
     byId('again').addEventListener('click', () => startRound(round.list, round.mode, round.words, round));
     byId('retry').addEventListener('click', () => {
       const marked = round.entries.filter(entry => entry.needsPractice).map(entry => entry.word);
       startRound(round.list, round.mode, marked, { reader: round.reader, isPractice: true });
     });
-    for (const id of ['stop', 'home']) byId(id).addEventListener('click', () => show('setup', 'ready'));
+    byId('stop').addEventListener('click', () => {
+      if (training) finishTraining();
+      else show('setup', 'ready');
+    });
+    for (const id of ['home', 'training-home']) byId(id).addEventListener('click', () => show('setup', 'ready'));
     for (const id of ['open-duel', 'duel-change']) byId(id).addEventListener('click', openDuelSetup);
     for (const id of ['duel-start', 'duel-again']) byId(id).addEventListener('click', startDuel);
     for (const id of ['duel-top', 'duel-bottom']) byId(id).addEventListener('change', refreshDuelPlayers);
