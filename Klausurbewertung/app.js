@@ -880,6 +880,36 @@
     return exam;
   }
 
+  // Keep the half-point boundary exact, including for imported decimal maxima.
+  function decimalParts(value) {
+    var parts = String(value).split("e");
+    var digits = parts[0].split(".");
+    var fraction = digits[1] || "";
+    return {
+      coefficient: BigInt(digits[0] + fraction),
+      exponent: Number(parts[1] || 0) - fraction.length
+    };
+  }
+
+  function rescalePointsDownToHalf(points, fromMax, toMax) {
+    points = Number(points);
+    if (!(Number.isFinite(points) && points > 0 && Number.isFinite(fromMax) && Number.isFinite(toMax) && toMax > 0)) {
+      return 0;
+    }
+    var score = decimalParts(points);
+    var from = decimalParts(fromMax);
+    var to = decimalParts(toMax);
+    var exponent = score.exponent + to.exponent - from.exponent;
+    var numerator = BigInt(2) * score.coefficient * to.coefficient;
+    var denominator = from.coefficient;
+    if (exponent > 0) numerator *= BigInt(10) ** BigInt(exponent);
+    if (exponent < 0) denominator *= BigInt(10) ** BigInt(-exponent);
+    var halves = numerator / denominator;
+    // Convert after division; represent the half step before converting to Number.
+    var rounded = Number(String(halves / BigInt(2)) + (halves % BigInt(2) ? ".5" : ""));
+    return Math.min(rounded, toMax);
+  }
+
   function rescaleCriterionAfterMaxPointsChange(exam, criterionId, nextMaxPoints, mode) {
     var criterion = getCriterionById(exam.structure, criterionId);
     if (!criterion) {
@@ -902,7 +932,7 @@
         return;
       }
       var nextPoints = mode === "proportional" && previousMaxPoints > 0
-        ? percentToPoints((entry.achievedPoints / previousMaxPoints) * 100, nextMaxPoints)
+        ? rescalePointsDownToHalf(entry.achievedPoints, previousMaxPoints, nextMaxPoints)
         : Math.min(entry.achievedPoints, nextMaxPoints);
 
       exam.evaluations[key] = Object.assign({}, entry, {
