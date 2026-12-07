@@ -646,14 +646,18 @@
       };
       recognizer.onresult = event => {
         if (listening !== recognizer) return;
+        for (const index of accepted.keys()) {
+          if (index >= event.results.length) accepted.delete(index);
+        }
         const expected = spokenText(training ? training.word : round.deck[round.entries.length]);
         let missed = false;
         for (let index = event.resultIndex; index < event.results.length; index++) {
           const result = event.results[index];
           const full = spokenText(result[0].transcript);
           const prefix = accepted.get(index);
-          const word = prefix ? (full.startsWith(`${prefix} `) ? full.slice(prefix.length + 1) : '') : full;
-          if (expected && word === expected) {
+          const unconsumed = prefix ? (full.startsWith(`${prefix} `) ? full.slice(prefix.length + 1) : '') : full;
+          // A correction can arrive appended to the wrong attempt in the same transcript.
+          if (expected && (unconsumed === expected || unconsumed.endsWith(` ${expected}`))) {
             // A final result can repeat or extend an interim result already used for a card.
             for (let old = index; old < event.results.length; old++) {
               accepted.set(old, spokenText(event.results[old][0].transcript));
@@ -664,7 +668,7 @@
             else advance(false, 'speech');
             return;
           }
-          missed ||= result.isFinal && !!word;
+          missed ||= result.isFinal && !!unconsumed;
         }
         if (missed) voiceStatus('Sprich das Wort noch einmal oder tippe auf „Weiter“.', true);
       };
