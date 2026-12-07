@@ -64,8 +64,14 @@
     progress::-webkit-progress-value { background: var(--accent); border-radius: 1rem; }
     progress::-moz-progress-bar { background: var(--accent); border-radius: 1rem; }
     .spark-stage { position: relative; isolation: isolate; }
-    .word-card { min-height: clamp(9rem, 32vh, 17rem); display: grid; place-items: center; text-align: center; margin: 1rem 0 1.3rem; padding: .7rem; border-radius: 1.2rem; background: #faf5ff; color: #201239; }
+    .word-card { min-height: clamp(9rem, 32vh, 17rem); display: grid; place-items: center; text-align: center; margin: 1rem 0 1.3rem; padding: 2rem .7rem .7rem; border-radius: 1.2rem; background: #faf5ff; color: #201239; overflow: hidden; }
     .word-card .reading-word { position: relative; z-index: 1; }
+    .word-preview { position: absolute; z-index: 2; top: .55rem; right: .65rem; max-width: 45%; padding: .25rem .55rem; border: 1px solid #d8c9ef; border-radius: .65rem; background: #f0e9fb; text-align: right; }
+    .word-preview small { display: block; color: #594971; font-size: .75rem; line-height: 1.15; }
+    .word-preview .reading-word, .word-preview .reading-word.compact { display: inline-block; font-size: clamp(1rem, 3.8vw, 1.55rem); line-height: 1.05; }
+    #voice-option { margin: .65rem 0 0; }
+    #voice-controls { align-items: center; }
+    #voice-status { color: var(--muted); text-align: center; }
     .reading-word { max-width: 100%; color: #174478; font-family: 'Century Gothic', 'Avenir Next', 'Trebuchet MS', sans-serif; font-size: clamp(2rem, 13vw, 6.2rem); letter-spacing: .015em; line-height: 1.12; overflow-wrap: anywhere; }
     .reading-word .alternate-syllable { color: #b72e32; }
     .reading-word.compact { font-size: clamp(1.6rem, 7.5vw, 3.75rem); }
@@ -160,11 +166,12 @@
         <label id="book-length" class="option" hidden><input id="short-book" type="checkbox" checked><span>Kurze Runde mit 10 Wörtern</span></label>
       </fieldset>
       <fieldset>
-        <legend>Wer tippt?</legend>
+        <legend>Wer schaltet weiter?</legend>
         <div class="options">
           <label class="option"><input type="radio" name="mode" value="solo" checked><span>Ich selbst</span></label>
           <label class="option"><input type="radio" name="mode" value="together"><span>Jemand hört zu</span></label>
         </div>
+        <label id="voice-option" class="option" hidden><input id="voice-enabled" type="checkbox"><span>Automatisch mit Mikrofon <small>Safari erkennt das vorgelesene Wort. Der Browser kann Sprache online verarbeiten.</small></span></label>
       </fieldset>
       <button id="start" class="primary">Prüfung starten</button>
       <div class="toolbar">
@@ -187,9 +194,11 @@
       <div class="word-card spark-stage">
         <div id="spark" class="spark-layer" aria-hidden="true"></div>
         <strong id="word" class="reading-word" aria-live="polite" aria-atomic="true"></strong>
+        <div id="word-preview" class="word-preview" aria-hidden="true" hidden><small>Als Nächstes</small><strong id="preview-word" class="reading-word"></strong></div>
       </div>
       <button id="next" class="primary">Weiter</button>
       <div id="helper" class="toolbar" hidden><button id="practice" class="secondary">Noch üben</button></div>
+      <div id="voice-controls" class="toolbar" hidden><span id="voice-status" role="status"></span><button id="voice-toggle" class="secondary">Mikrofon starten</button></div>
     </section>
     <section id="results" class="panel results spark-stage" aria-labelledby="finished" hidden>
       <div id="result-spark" class="spark-layer" aria-hidden="true"></div>
@@ -283,6 +292,7 @@
     const byId = id => document.getElementById(id);
     const screens = ['setup', 'play', 'results', 'duel-setup', 'duel', 'duel-results', 'training-results'];
     const DUEL_WIN_MS = 5000;
+    const SpeechRecognizer = window.SpeechRecognition || window.webkitSpeechRecognition;
 
     let storageAvailable = true;
     const data = { book: [...BOOK_WORDS], readers: ['Nele', 'Finn', 'Mama', 'Papa'].map(createReader), selectedReader: 0 };
@@ -303,6 +313,7 @@
     let round;
     let duel;
     let training;
+    let listening;
 
     function createReader(name) {
       return { name, records: {}, samples: {}, recent: {} };
@@ -322,6 +333,7 @@
     }
 
     function show(screen, focusId) {
+      if (screen !== 'play') stopListening();
       for (const id of screens) byId(id).hidden = id !== screen;
       byId(focusId).focus();
     }
@@ -365,10 +377,7 @@
       if (deck.length > 1 && round?.deck.length === deck.length && deck.every((word, index) => word === round.deck[index])) {
         [deck[0], deck[1]] = [deck[1], deck[0]];
       }
-      round = {
-        list, mode, words, deck, reader, isPractice, short, entries: [], shownAt: 0,
-        recordKey: isPractice || short ? null : JSON.stringify([list, mode, [...words].sort()])
-      };
+      round = { list, mode, words, deck, reader, isPractice, short, entries: [], shownAt: 0 };
       training = undefined;
       byId('active-reader').textContent = `${reader.name} · ${isPractice ? 'Markierte Wörter' : 'Prüfung'}`;
       byId('helper').hidden = mode === 'solo';
@@ -376,8 +385,10 @@
       byId('stop').textContent = 'Abbrechen';
       byId('progress').max = deck.length;
       byId('spark').replaceChildren();
+      byId('word-preview').hidden = true;
       show('play', 'next');
       showWord();
+      prepareListening();
     }
 
     function showWord(fast = false) {
@@ -385,7 +396,7 @@
       const word = round.deck[index];
       byId('position').textContent = `Wort ${index + 1} von ${round.deck.length}`;
       byId('progress').value = index;
-      renderWord(byId('word'), word);
+      showWordCard(word, round.deck[index + 1]);
       byId('next').textContent = index + 1 === round.deck.length ? 'Fertig' : 'Weiter';
       if (fast) flashSparks(byId('spark'));
       round.shownAt = performance.now();
@@ -419,17 +430,42 @@
       wordDisplay.classList.toggle('compact', word.length > 9);
     }
 
-    function advance(needsPractice) {
+    function showWordCard(word, nextWord) {
+      const current = byId('word');
+      const preview = byId('word-preview');
+      const smallWord = byId('preview-word');
+      const animate = !preview.hidden && smallWord.textContent === word && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const from = animate ? smallWord.getBoundingClientRect() : null;
+      current.getAnimations?.().forEach(animation => animation.cancel());
+      preview.getAnimations?.().forEach(animation => animation.cancel());
+      renderWord(current, word);
+      preview.hidden = !nextWord;
+      if (nextWord) renderWord(smallWord, nextWord);
+      if (!from || !current.animate) return;
+      const to = current.getBoundingClientRect();
+      const x = from.left + from.width / 2 - to.left - to.width / 2;
+      const y = from.top + from.height / 2 - to.top - to.height / 2;
+      const scale = from.height / to.height;
+      current.animate([
+        { transform: `perspective(460px) translate(${x}px, ${y}px) scale(${scale}) rotateY(-25deg)` },
+        { transform: `perspective(460px) translate(${x * .5}px, ${y * .25 + 9}px) scale(${(1 + scale) / 2}) rotateY(-10deg)`, offset: .45 },
+        { transform: 'perspective(460px) translate(0, 0) scale(1) rotateY(0)' }
+      ], { duration: 230, easing: 'cubic-bezier(.15, .55, .25, 1)' });
+      if (nextWord) preview.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], 230);
+    }
+
+    function advance(needsPractice, measurement = round.mode) {
       if (byId('play').hidden) return;
       const duration = performance.now() - round.shownAt;
-      if (duration < MIN_ADVANCE_MS) return;
+      if (measurement !== 'speech' && duration < MIN_ADVANCE_MS) return;
       const word = round.deck[round.entries.length];
-      const sampleKey = JSON.stringify([round.mode, word]);
+      const sampleKey = JSON.stringify([measurement, word]);
       const previous = round.reader.samples[sampleKey];
       const fast = !round.isPractice && !needsPractice && previous?.count >= FAST_FEEDBACK_MIN_SAMPLES && duration < previous.total / previous.count;
-      round.entries.push({ word, duration, needsPractice, sampleKey, fast });
+      round.entries.push({ word, duration, needsPractice, sampleKey, fast, measurement });
       if (round.entries.length === round.deck.length) finishRound();
       else showWord(fast);
+      return true;
     }
 
     function finishRound() {
@@ -437,7 +473,10 @@
       const marked = round.entries.filter(entry => entry.needsPractice);
       const hasTarget = round.list === 'school' && !round.isPractice;
       const meetsTarget = hasTarget && elapsed <= SCHOOL_TARGET_MS && marked.length === 0;
-      const { reader, recordKey } = round;
+      const { reader } = round;
+      const measurement = round.entries[0].measurement;
+      const mixed = round.entries.some(entry => entry.measurement !== measurement);
+      const recordKey = round.isPractice || round.short || mixed ? null : JSON.stringify([round.list, measurement, [...round.words].sort()]);
       const previousBest = reader.records[recordKey];
       const eligible = recordKey !== null && marked.length === 0;
       const best = eligible && (previousBest === undefined || elapsed < previousBest);
@@ -464,7 +503,8 @@
       const record = best && previousBest !== undefined ? 'Neue Bestzeit!' : '';
       const bestTime = reader.records[recordKey];
       const recordText = record || (bestTime !== undefined ? `Bestzeit · ${seconds(bestTime)}` : '');
-      byId('record').textContent = [recordText, storageAvailable ? '' : 'Der Browser speichert die Werte nur bis zum Schließen der Seite.'].filter(Boolean).join(' ');
+      const measurementNote = mixed ? 'Gemischte Runde mit Mikrofon und Tippen.' : (measurement === 'speech' ? 'Runde mit Mikrofon.' : '');
+      byId('record').textContent = [recordText, measurementNote, storageAvailable ? '' : 'Der Browser speichert die Werte nur bis zum Schließen der Seite.'].filter(Boolean).join(' ');
       byId('family-award').hidden = beaten.length === 0;
       byId('family-result').textContent = beaten.length ? `Du warst schneller als ${formatNames.format(beaten.map(other => other.name))}!` : '';
       byId('retry').hidden = marked.length === 0;
@@ -517,32 +557,40 @@
         return;
       }
       message.hidden = true;
-      training = { reader, words, word: previousWord, count: 0, shownAt: 0 };
+      training = { reader, words, word: undefined, next: pickTrainingWord(reader, words, previousWord), count: 0, shownAt: 0 };
       byId('active-reader').textContent = `${reader.name} · Training`;
       byId('helper').hidden = true;
       byId('progress').hidden = true;
       byId('stop').textContent = 'Beenden';
       byId('next').textContent = 'Weiter';
       byId('spark').replaceChildren();
+      byId('word-preview').hidden = true;
       show('play', 'next');
       showTrainingWord();
+      prepareListening();
+    }
+
+    function pickTrainingWord(reader, words, previousWord) {
+      const candidates = trainingWords(reader, words).filter(word => word !== previousWord);
+      return candidates[Math.floor(Math.random() * candidates.length)];
     }
 
     function showTrainingWord() {
-      const candidates = trainingWords(training.reader, training.words).filter(word => word !== training.word);
-      training.word = candidates[Math.floor(Math.random() * candidates.length)];
+      training.word = training.next;
+      training.next = pickTrainingWord(training.reader, training.words, training.word);
       byId('position').textContent = `Wort ${training.count + 1}`;
-      renderWord(byId('word'), training.word);
+      showWordCard(training.word, training.next);
       training.shownAt = performance.now();
     }
 
-    function advanceTraining() {
+    function advanceTraining(spoken = false) {
       const duration = performance.now() - training.shownAt;
-      if (duration < MIN_ADVANCE_MS) return;
+      if (!spoken && duration < MIN_ADVANCE_MS) return;
       rememberAttempt(training.reader, training.word, duration);
       training.count++;
       saveData();
       showTrainingWord();
+      return true;
     }
 
     function finishTraining() {
@@ -550,6 +598,103 @@
       const count = training.count;
       byId('training-count').textContent = count === 1 ? '1 Wort geübt' : `${count} Wörter geübt`;
       show('training-results', 'training-finished');
+    }
+
+    function spokenText(text) {
+      return text.normalize('NFC').toLocaleLowerCase('de-DE')
+        .replace(/[\s\p{P}]+/gu, ' ').trim();
+    }
+
+    function voiceStatus(message, active = false) {
+      if (byId('voice-status').textContent !== message) byId('voice-status').textContent = message;
+      byId('voice-toggle').textContent = active ? 'Mikrofon aus' : 'Mikrofon starten';
+    }
+
+    function prepareListening() {
+      const enabled = SpeechRecognizer && byId('voice-enabled').checked;
+      byId('voice-controls').hidden = !enabled;
+      if (enabled) startListening({ resetClock: true });
+    }
+
+    function stopListening() {
+      const previous = listening;
+      listening = undefined;
+      previous?.abort();
+    }
+
+    function startListening({ resetClock = false, retried = false } = {}) {
+      if (byId('play').hidden || listening) return;
+      let recognizer;
+      try {
+        recognizer = new SpeechRecognizer();
+      } catch {
+        voiceStatus('Mikrofon nicht verfügbar. Tippe auf „Weiter“.');
+        return;
+      }
+      listening = recognizer;
+      recognizer.lang = 'de-DE';
+      recognizer.continuous = true;
+      recognizer.interimResults = true;
+      const accepted = new Map();
+      let heardWord = false;
+      voiceStatus('Mikrofon startet …', true);
+
+      recognizer.onstart = () => {
+        if (listening !== recognizer) return;
+        if (resetClock) (training ?? round).shownAt = performance.now();
+        voiceStatus('Das Mikrofon hört zu.', true);
+      };
+      recognizer.onresult = event => {
+        if (listening !== recognizer) return;
+        const expected = spokenText(training ? training.word : round.deck[round.entries.length]);
+        let missed = false;
+        for (let index = event.resultIndex; index < event.results.length; index++) {
+          const result = event.results[index];
+          const full = spokenText(result[0].transcript);
+          const prefix = accepted.get(index);
+          const word = prefix ? (full.startsWith(`${prefix} `) ? full.slice(prefix.length + 1) : '') : full;
+          if (expected && word === expected) {
+            // A final result can repeat or extend an interim result already used for a card.
+            for (let old = index; old < event.results.length; old++) {
+              accepted.set(old, spokenText(event.results[old][0].transcript));
+            }
+            heardWord = true;
+            voiceStatus('Das Mikrofon hört zu.', true);
+            if (training) advanceTraining(true);
+            else advance(false, 'speech');
+            return;
+          }
+          missed ||= result.isFinal && !!word;
+        }
+        if (missed) voiceStatus('Sprich das Wort noch einmal oder tippe auf „Weiter“.', true);
+      };
+      recognizer.onerror = event => {
+        if (listening !== recognizer || event.error === 'no-speech') return;
+        stopListening();
+        voiceStatus('Mikrofon nicht verfügbar. Tippe auf „Weiter“ oder prüfe die Freigabe in Safari.');
+      };
+      recognizer.onend = () => {
+        if (listening !== recognizer) return;
+        listening = undefined;
+        if (!document.hidden && (heardWord || !retried)) startListening({ retried: true });
+        else voiceStatus('Das Mikrofon hat angehalten. Du kannst es neu starten oder weitertippen.');
+      };
+
+      try {
+        recognizer.start();
+      } catch {
+        listening = undefined;
+        voiceStatus('Mikrofon nicht verfügbar. Tippe auf „Weiter“ oder starte es erneut.');
+      }
+    }
+
+    function manualAdvance(needsPractice) {
+      const usingVoice = !!listening;
+      const moved = training ? advanceTraining() : advance(needsPractice);
+      if (moved && usingVoice && !byId('play').hidden) {
+        stopListening();
+        startListening();
+      }
     }
 
     function openDuelSetup() {
@@ -728,11 +873,22 @@
     });
     byId('start-training').addEventListener('click', () => startTraining(data.readers[data.selectedReader], choice('list') === 'school' ? SCHOOL_WORDS : data.book));
     byId('training-again').addEventListener('click', () => startTraining(training.reader, training.words, training.word));
-    byId('next').addEventListener('click', () => {
-      if (training) advanceTraining();
-      else advance(false);
+    byId('voice-option').hidden = !SpeechRecognizer || !window.isSecureContext;
+    byId('voice-toggle').addEventListener('click', () => {
+      if (!listening) startListening();
+      else {
+        stopListening();
+        voiceStatus('Mikrofon aus. Tippe auf „Weiter“.');
+      }
     });
-    byId('practice').addEventListener('click', () => advance(true));
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden || !listening) return;
+      stopListening();
+      voiceStatus('Mikrofon angehalten. Du kannst es neu starten.');
+    });
+    window.addEventListener('pagehide', stopListening);
+    byId('next').addEventListener('click', () => manualAdvance(false));
+    byId('practice').addEventListener('click', () => manualAdvance(true));
     byId('again').addEventListener('click', () => startRound(round.list, round.mode, round.words, round));
     byId('retry').addEventListener('click', () => {
       const marked = round.entries.filter(entry => entry.needsPractice).map(entry => entry.word);
