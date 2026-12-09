@@ -1,0 +1,227 @@
+.ratio-widget {
+  --ink: #17383a;
+  --muted: #4a6364;
+  --accent: #136461;
+  --accent-deep: #0c504e;
+  --line: #c9dbd8;
+  --wash: #eff8f5;
+  --paper: #fff;
+  --green: #27754f;
+  --yellow: #b67a15;
+  box-sizing: border-box;
+  color: var(--ink);
+  container-type: inline-size;
+  font: 16px/1.5 system-ui, sans-serif;
+  margin: 0;
+  padding: clamp(8px, 2vw, 22px);
+  width: 100%;
+}
+
+.ratio-widget * { box-sizing: border-box; }
+.ratio-widget [hidden] { display: none !important; }
+.ratio-widget p, .ratio-widget h2, .ratio-widget h3 { margin: 0; }
+.ratio-widget h2 { font-size: clamp(1.3rem, 3cqi, 1.85rem); line-height: 1.16; }
+.ratio-widget h3 { font-size: 1.15rem; line-height: 1.22; }
+.ratio-widget fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
+.ratio-widget .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ratio-widget .exercise {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.ratio-widget .task, .ratio-widget .work, .ratio-widget .progress {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: clamp(14px, 3cqi, 27px);
+}
+.ratio-widget .task {
+  display: grid;
+  gap: 12px;
+  background: var(--wash);
+}
+.ratio-widget .question { font-weight: 650; }
+.ratio-widget .target {
+  border-top: 1px solid var(--line);
+  color: var(--accent-deep);
+  padding-top: 10px;
+}
+.ratio-widget .work { background: var(--paper); }
+.ratio-widget .instruction { margin-bottom: 12px; }
+.ratio-widget .instruction p { margin-top: 5px; color: var(--muted); }
+.ratio-widget .equation, .ratio-widget .worksheet, .ratio-widget .answer {
+  font: 600 clamp(1.08rem, 2.8cqi, 1.35rem)/1.22 Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  overflow-wrap: anywhere;
+}
+.ratio-widget .equation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+  gap: clamp(8px, 3cqi, 22px);
+  align-items: center;
+  text-align: center;
+  max-width: 36rem;
+  margin-inline: auto;
+}
+.ratio-widget .ratio-equation { max-width: 30rem; }
+.ratio-widget .eq-sign { font-size: 1.3em; }
+.ratio-widget .fraction {
+  display: grid;
+  gap: 4px;
+}
+.ratio-widget .denominator { border-top: 2px solid currentColor; padding-top: 4px; }
+.ratio-widget .cell { min-width: 0; text-align: center; }
+.ratio-widget .worksheet {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f7fbfa;
+  padding: 5px 8px;
+  width: 100%;
+}
+.ratio-widget .calc-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr) max-content minmax(0, .95fr);
+  align-items: center;
+  gap: clamp(4px, 1.4cqi, 10px);
+  padding-block: 6px;
+}
+.ratio-widget .calc-row + .calc-row { border-top: 1px solid #e4eeec; }
+.ratio-widget .calc-row[data-active-row] .active-cell input:not([aria-invalid]) { border-color: var(--accent); }
+.ratio-widget .calc-row span { min-width: 0; }
+.ratio-widget .calc-left { text-align: right; }
+.ratio-widget .calc-right { text-align: left; }
+.ratio-widget .calc-pipe { color: var(--accent-deep); }
+.ratio-widget .calc-operation { color: var(--accent-deep); }
+.ratio-widget .calc-operation input::placeholder { font-size: .73rem; }
+.ratio-widget .confirmed-fraction { text-align: center; gap: 2px; }
+.ratio-widget .confirmed-fraction .denominator { border-top-width: 1px; padding-top: 2px; }
+.ratio-widget .answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  background: var(--wash);
+  color: var(--accent-deep);
+  padding: 10px;
+  margin-top: 10px;
+}
+.ratio-widget .answer .cell { max-width: 100%; }
+.ratio-widget .answer input { width: 8rem; }
+.ratio-widget .carried { margin-top: 12px; overflow-wrap: anywhere; }
+.ratio-widget .carried ul { margin-block: 6px 0; }
+.ratio-widget .inline-math { font-family: Georgia, serif; }
+
+.ratio-widget input, .ratio-widget button {
+  border-radius: 8px;
+  min-height: 44px;
+  max-width: 100%;
+}
+.ratio-widget input {
+  border: 1px solid #92afac;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: max(16px, 1em);
+  text-align: center;
+  padding: 8px 6px;
+  width: 100%;
+  min-width: 0;
+}
+.ratio-widget input::placeholder {
+  color: var(--muted);
+  font: 500 .83rem system-ui, sans-serif;
+}
+.ratio-widget input[aria-invalid="true"] { border-color: #9a3e24; background: #fff7f2; }
+.ratio-widget button {
+  border: 1px solid transparent;
+  cursor: pointer;
+  font: 650 1rem/1.25 system-ui, sans-serif;
+  padding: 9px 14px;
+}
+.ratio-widget button.primary { background: var(--accent); color: white; }
+.ratio-widget button.primary:hover { background: var(--accent-deep); }
+.ratio-widget button.secondary {
+  background: var(--paper);
+  border-color: #9ebbb7;
+  color: var(--accent-deep);
+}
+.ratio-widget button.secondary:hover { background: var(--wash); }
+.ratio-widget button:disabled { opacity: .58; cursor: default; }
+.ratio-widget :focus-visible { outline: 3px solid #bf720f; outline-offset: 2px; }
+.ratio-widget .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ratio-widget .feedback, .ratio-widget .hint {
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-top: 10px;
+}
+.ratio-widget .feedback[data-error] { background: #fff1e9; color: #773922; }
+.ratio-widget .feedback:not([data-error]) { background: var(--wash); color: var(--accent-deep); }
+.ratio-widget .hint { background: #fff6e2; color: #68460c; }
+.ratio-widget .hint table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+.ratio-widget .hint td, .ratio-widget .hint th {
+  border-bottom: 1px solid #e4cf9f;
+  padding: 4px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.ratio-widget .progress { margin-top: 12px; padding-block: 12px; }
+.ratio-widget .progress-summary, .ratio-widget .score-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  align-items: baseline;
+}
+.ratio-widget .progress-summary span, .ratio-widget .score-legend, .ratio-widget footer { color: var(--muted); }
+.ratio-widget .score-legend, .ratio-widget footer { font-size: .82rem; }
+.ratio-widget .dots { display: flex; flex-wrap: wrap; gap: 4px; margin-block: 7px; }
+.ratio-widget .dots span, .ratio-widget .score-legend span::before {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #dae6e4;
+}
+.ratio-widget .dots [data-color="green"], .ratio-widget .score-legend span:first-child::before { background: var(--green); }
+.ratio-widget .dots [data-color="yellow"], .ratio-widget .score-legend span:last-child::before { background: var(--yellow); }
+.ratio-widget .score-legend span::before { content: ""; margin-right: 5px; }
+.ratio-widget footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  align-items: center;
+  padding: 8px 2px 0;
+}
+.ratio-widget footer button { font-size: .88rem; }
+
+@container (min-width: 780px) {
+  .ratio-widget .exercise { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr); gap: 16px; }
+}
+
+.ratio-widget .math-keyboard{box-sizing:border-box;width:100%;min-width:0;margin:14px auto;max-width:750px;padding:2px}
+.ratio-widget .math-keyboard .ratio-key-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;width:100%;min-width:0}
+.ratio-widget .math-keyboard button{box-sizing:border-box;min-width:0;min-height:44px;width:100%;padding:5px 1px;border:1px solid #cbd6dc;border-radius:8px;font:600 20px/1.2 system-ui,sans-serif;color:#263c49;background:#f2f5f7;box-shadow:0 2px 0 #d5e2e7;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.ratio-widget .math-keyboard button.number{background:#f2f5f7;border-color:#cbd6dc;color:#263c49}
+.ratio-widget .math-keyboard button.op{background:#fff1d7;border-color:#e2bd72;color:#664513}
+.ratio-widget .math-keyboard button.symbol{background:#dff3f0;border-color:#77bdb4;color:#075e5b}
+.ratio-widget .math-keyboard button.nav{font-size:clamp(12px,3.8vw,18px);background:#eee6fb;border-color:#b49ad8;color:#533677}
+.ratio-widget .math-keyboard button:active{filter:brightness(.93);transform:translateY(1px)}
+.ratio-widget .math-keyboard button:focus-visible{outline:3px solid #c67814;outline-offset:1px}
+.ratio-widget .math-keyboard button:disabled{opacity:.5;cursor:default}
+.ratio-widget .math-keyboard .key-spacer{visibility:hidden;pointer-events:none}

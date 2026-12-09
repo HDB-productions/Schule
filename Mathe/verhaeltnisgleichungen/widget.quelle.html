@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verhältnisgleichungen aufstellen und lösen</title>
+</head>
+<body>
+<!-- EDULO_WIDGET_KEY:verhaeltnisgleichungen -->
+<main class="ratio-widget" data-edulo-id="verhaeltnisgleichungen">
+  <style>/* APP_CSS */</style>
+  <fieldset data-controls disabled hidden>
+    <legend class="sr-only">Deine Verhältnisaufgabe</legend>
+    <div class="exercise">
+      <section class="task" aria-labelledby="ratio-task-title">
+        <h2 id="ratio-task-title" data-title></h2>
+        <p data-lead></p>
+        <p class="question" data-question></p>
+        <p class="target"><span class="inline-math"><i>x</i> := </span><strong data-target></strong></p>
+      </section>
+      <form class="work" data-form novalidate>
+        <div class="instruction">
+          <h3 data-step-title>Verhältnisgleichung aufstellen</h3>
+          <p id="ratio-prompt" data-prompt>Setze drei Zahlen und einmal <i>x</i> ein. Verwende für dieselbe Größe jeweils dieselbe Einheit.</p>
+        </div>
+        <div data-ratio>
+          <div class="equation ratio-equation" role="group" aria-label="Verhältnisgleichung">
+            <div class="fraction" role="group" aria-label="Linker Bruch">
+              <input data-ratio-entry aria-label="Linker Zähler" placeholder="Zähler" maxlength="48">
+              <div class="cell denominator">
+                <input data-ratio-entry aria-label="Linker Nenner" placeholder="Nenner" maxlength="48">
+              </div>
+            </div>
+            <span class="eq-sign">=</span>
+            <div class="fraction" role="group" aria-label="Rechter Bruch">
+              <input data-ratio-entry aria-label="Rechter Zähler" placeholder="Zähler" maxlength="48">
+              <div class="cell denominator">
+                <input data-ratio-entry aria-label="Rechter Nenner" placeholder="Nenner" maxlength="48">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="worksheet" data-sheet role="group" aria-label="Rechenweg mit Umformungsstrich" hidden></div>
+        <div data-input-home hidden>
+          <input data-answer type="text" inputmode="none" autocomplete="off" spellcheck="false"
+            autocapitalize="none" maxlength="160" aria-describedby="ratio-prompt">
+        </div>
+        <div class="answer" data-answer-line hidden>
+          <span class="inline-math"><i>x</i> =</span>
+          <span class="cell" data-answer-cell></span>
+          <span data-answer-unit></span>
+        </div>
+        <details class="carried" data-carried hidden>
+          <summary>Entwurf aus der früheren Fassung</summary>
+          <ul data-carried-list></ul>
+        </details>
+        <div class="math-keyboard" data-keyboard role="group" aria-label="Mathematische Bildschirmtastatur"></div>
+        <p class="feedback" data-feedback role="status" hidden></p>
+        <aside class="hint" data-hint hidden aria-label="Rechenhilfe">
+          <p data-hint-text role="status"></p>
+          <table data-hint-table hidden>
+            <thead><tr><th scope="col"></th><th scope="col"></th></tr></thead>
+            <tbody><tr><td></td><td></td></tr><tr><td></td><td></td></tr></tbody>
+          </table>
+        </aside>
+        <div class="actions">
+          <button class="primary" type="submit" data-check>Gleichung prüfen</button>
+          <button class="secondary" type="button" data-help>Hinweis</button>
+          <button class="secondary" type="button" data-simplify hidden>Terme vereinfachen</button>
+          <button class="secondary" type="button" data-change hidden>Umformung ändern</button>
+          <button class="primary" type="button" data-next hidden>Nächste Aufgabe</button>
+        </div>
+      </form>
+    </div>
+    <section class="progress" aria-label="Dein Fortschritt">
+      <div class="progress-summary">
+        <strong data-count></strong>
+        <span data-progress></span>
+      </div>
+      <div class="dots" data-dots aria-hidden="true"></div>
+      <p class="score-legend"><span>Auf Anhieb richtig</span><span>Mit Hinweis oder nach einem Fehler</span></p>
+    </section>
+  </fieldset>
+  <footer>
+    <span data-storage role="status">Speicher wird verbunden …</span>
+    <button class="secondary" type="button" data-retry hidden>Erneut verbinden</button>
+  </footer>
+  <script>(() => {
+    'use strict';
+    const widgetId = 'verhaeltnisgleichungen';
+    const selector = '[data-edulo-id="' + widgetId + '"]';
+    const root = document.currentScript?.closest(selector) ||
+      [...document.querySelectorAll(selector)].reverse().find(el => !el.dataset.eduloInitialized);
+    if (!root || root.dataset.eduloInitialized) return;
+    root.dataset.eduloInitialized = '1';
+    const q = selector => root.querySelector(selector);
+
+    /* EDULO_BRIDGE */
+    /* APP_JS */
+  })();</script>
+</main>
+</body>
+</html>
