@@ -49,6 +49,12 @@
       .link-list details { grid-column:1/-1; border:1px solid var(--line); border-radius:10px; padding:0 16px; }
       .link-list summary { cursor:pointer; padding:16px 0; color:var(--accent); font-weight:600; }
       .link-list details[open] { padding-bottom:12px; }
+      #mathe-links .bruch-uebungen { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:12px; margin-bottom:12px; }
+      #mathe-links .bruch-uebungen li { padding:0; overflow:hidden; border:1px solid var(--line); border-radius:10px; }
+      #mathe-links .bruch-uebungen a { display:block; height:100%; }
+      #mathe-links .bruch-uebungen a:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; }
+      #mathe-links .bruch-uebungen img { display:block; width:100%; height:auto; }
+      #mathe-links .bruch-uebungen span { display:block; padding:10px 14px; }
       #tools .button-container,#schullinks .button-container { gap:10px; }
       #schullinks .button-container { grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5rem),1fr)); }
       .tool-button { min-height:74px; display:flex; align-items:center; padding:18px 36px 18px 18px; border:1px solid var(--line); border-radius:12px; background:#111a29; font-size:14px; line-height:1.45; }
@@ -220,6 +226,26 @@
           </li>
           <details>
             <summary>Bruchrechnung</summary>
+            <ul class="bruch-uebungen" aria-label="Brüche und Dezimalzahlen üben">
+              <li>
+                <a href="Mathe/Bruchrechnung/zehnerbrueche/widget.html" target="_blank" rel="noopener">
+                  <img src="Mathe/Bruchrechnung/zehnerbrueche/cover.png" alt="" width="1448" height="1086" loading="lazy" />
+                  <span>Zehnerbrüche als Dezimalzahlen</span>
+                </a>
+              </li>
+              <li>
+                <a href="Mathe/Bruchrechnung/dezimalzahlen-in-brueche/widget.html" target="_blank" rel="noopener">
+                  <img src="Mathe/Bruchrechnung/dezimalzahlen-in-brueche/cover.png" alt="" width="1448" height="1086" loading="lazy" />
+                  <span>Dezimalzahlen in Brüche umwandeln und kürzen</span>
+                </a>
+              </li>
+              <li>
+                <a href="Mathe/Bruchrechnung/brueche-schriftlich-dividieren/widget.html" target="_blank" rel="noopener">
+                  <img src="Mathe/Bruchrechnung/brueche-schriftlich-dividieren/cover.png" alt="" width="1448" height="1086" loading="lazy" />
+                  <span>Brüche durch schriftliche Division umwandeln</span>
+                </a>
+              </li>
+            </ul>
             <ul>
               <li>
                 <a href="Mathe/Bruchrechnung/Brueche%20verstehen.html" target="_blank">Brüche verstehen</a>
