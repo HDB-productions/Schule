@@ -1,0 +1,186 @@
+.dezimaluebung {
+  --ink: #17283e;
+  --muted: #4a5b71;
+  --line: #d7e1ee;
+  --accent: #244ba7;
+  --soft: #edf3fa;
+  --positive: #176345;
+  --warning: #8d5a12;
+  --negative: #9b3545;
+  width: 100%;
+  margin: 0;
+  font: 16px/1.5 system-ui, sans-serif;
+  color: var(--ink);
+}
+
+.dezimaluebung *, .dezimaluebung { box-sizing: border-box; }
+.dezimaluebung [hidden] { display: none !important; }
+.dezimaluebung h2, .dezimaluebung p { margin: 0; }
+.dezimaluebung :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.dezimaluebung .exercise-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.dezimaluebung .exercise-card, .dezimaluebung .progress-card {
+  min-width: 0;
+  padding: clamp(14px, 3vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+
+.dezimaluebung .exercise-card { flex: 2 1 420px; background: #fff; }
+.dezimaluebung .progress-card { flex: 1 1 255px; background: #f9fbfe; }
+
+.dezimaluebung .exercise-card h2 {
+  margin-bottom: 16px;
+  font-size: clamp(1.16rem, 2.4vw, 1.5rem);
+  line-height: 1.25;
+  letter-spacing: -.025em;
+}
+
+.dezimaluebung fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+
+.dezimaluebung .equation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2.7vw, 24px);
+  min-width: 0;
+  padding: 21px clamp(8px, 2.5vw, 24px);
+  border-radius: 14px;
+  background: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.dezimaluebung .fraction {
+  display: grid;
+  flex: 0 0 max-content;
+  min-width: 2.7em;
+  text-align: center;
+  font-size: clamp(1.55rem, 4vw, 2.55rem);
+  font-weight: 720;
+  line-height: 1.12;
+}
+
+.dezimaluebung .fraction span { padding: .12em .15em; white-space: nowrap; }
+.dezimaluebung .numerator { border-bottom: 2px solid currentColor; }
+.dezimaluebung .equals { color: var(--muted); font-size: clamp(1.25rem, 3.2vw, 2rem); }
+
+.dezimaluebung .answer-label {
+  position: relative;
+  display: grid;
+  width: min(100%, 12rem);
+  min-width: 0;
+}
+
+.dezimaluebung .answer-label span {
+  position: absolute;
+  z-index: 1;
+  top: -1.32rem;
+  left: 1px;
+  font-size: .79rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.dezimaluebung input {
+  width: 100%;
+  min-width: 0;
+  min-height: 54px;
+  padding: 5px 9px;
+  border: 1px solid #8195b0;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink);
+  font: 650 clamp(1.08rem, 2.9vw, 1.55rem)/1.35 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.dezimaluebung input::placeholder { color: #576980; font-size: .82em; opacity: 1; }
+.dezimaluebung input[aria-invalid="true"] { border-color: var(--negative); }
+.dezimaluebung input[readonly] { background: #f6f9fd; }
+
+.dezimaluebung .exercise-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.dezimaluebung button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  background: #fff;
+  font: 650 .93rem/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.dezimaluebung button:hover:enabled { background: var(--soft); }
+.dezimaluebung button:disabled { opacity: .6; cursor: default; }
+.dezimaluebung button.primary-button { padding-inline: 16px; background: var(--accent); border-color: var(--accent); color: #fff; }
+.dezimaluebung button.primary-button:hover:enabled { background: #193883; }
+
+.dezimaluebung .exercise-feedback p { margin-top: 11px; font-size: .94rem; }
+.dezimaluebung .exercise-feedback p:empty { display: none; }
+.dezimaluebung .exercise-feedback [data-kind="error"] { color: var(--negative); }
+.dezimaluebung .exercise-feedback [data-kind="correct"] { color: var(--positive); font-weight: 650; }
+.dezimaluebung .exercise-feedback [data-kind="revealed"] { color: var(--accent); }
+.dezimaluebung [data-hint-text] { padding: 9px 12px; border-left: 3px solid var(--accent); border-radius: 5px; background: var(--soft); }
+
+.dezimaluebung .metric + .metric { padding-top: 13px; margin-top: 13px; border-top: 1px solid var(--line); }
+
+.dezimaluebung .metric-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 8px;
+}
+
+.dezimaluebung .metric-heading h2 { font-size: 1rem; line-height: 1.3; }
+.dezimaluebung .metric-value { font-size: .99rem; font-weight: 730; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dezimaluebung .metric-note { margin-top: 4px; font-size: .83rem; color: var(--muted); }
+
+.dezimaluebung .accuracy { padding: 2px 8px; border-radius: 6px; background: #e8eef6; color: var(--muted); }
+.dezimaluebung .accuracy[data-color="red"] { background: #fae9ed; color: var(--negative); }
+.dezimaluebung .accuracy[data-color="yellow"] { background: #fff0cf; color: var(--warning); }
+.dezimaluebung .accuracy[data-color="green"] { background: #e1f3ea; color: var(--positive); }
+
+.dezimaluebung .daily-bar {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: #dfe8f4;
+  color: var(--accent);
+}
+
+.dezimaluebung .daily-bar[data-complete="true"] { color: var(--positive); }
+.dezimaluebung .daily-bar::-webkit-progress-bar { border-radius: 4px; background: #dfe8f4; }
+.dezimaluebung .daily-bar::-webkit-progress-value { border-radius: 4px; background: currentColor; }
+.dezimaluebung .daily-bar::-moz-progress-bar { border-radius: 4px; background: currentColor; }
+
+.dezimaluebung .milestones { display: grid; grid-template-columns: repeat(19, minmax(0, 1fr)); gap: 3px; margin-top: 8px; }
+.dezimaluebung .milestones span { height: 8px; border-radius: 3px; background: #dfe8f4; }
+.dezimaluebung .milestones [data-color="yellow"] { background: #d89429; }
+.dezimaluebung .milestones [data-color="green"] { background: #27835e; }
+
+.dezimaluebung .storage-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: .83rem;
+}

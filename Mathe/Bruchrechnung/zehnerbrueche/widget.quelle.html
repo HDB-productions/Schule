@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zehnerbrüche in Dezimalzahlen umwandeln</title>
+</head>
+<body>
+<!-- EDULO_WIDGET_KEY:zehnerbrueche-dezimalzahlen -->
+<main class="dezimaluebung" data-edulo-id="zehnerbrueche-dezimalzahlen">
+  <style>/* APP_CSS */</style>
+  <div class="exercise-layout">
+    <section class="exercise-card" aria-labelledby="zehnerbrueche-auftrag">
+      <h2 id="zehnerbrueche-auftrag">Schreibe den Bruch als Dezimalzahl.</h2>
+      <form data-form novalidate>
+        <fieldset data-controls disabled>
+          <div class="equation">
+            <div class="fraction" data-fraction role="math" aria-label="Bruch">
+              <span class="numerator" data-numerator aria-hidden="true">–</span>
+              <span data-denominator aria-hidden="true">–</span>
+            </div>
+            <span class="equals" aria-hidden="true">=</span>
+            <label class="answer-label">
+              <span>Dezimalzahl</span>
+              <input type="text" data-answer inputmode="decimal" maxlength="32" autocomplete="off"
+                spellcheck="false" placeholder="z. B. 0,75" aria-describedby="zehnerbrueche-rueckmeldung">
+            </label>
+          </div>
+          <div class="exercise-actions">
+            <button type="submit" class="primary-button" data-submit>Prüfen</button>
+            <button type="button" data-hint>Tipp</button>
+            <button type="button" data-reveal hidden>Lösung zeigen</button>
+          </div>
+        </fieldset>
+      </form>
+      <div id="zehnerbrueche-rueckmeldung" class="exercise-feedback" role="status" aria-atomic="true">
+        <p data-feedback></p>
+        <p data-hint-text></p>
+      </div>
+    </section>
+
+    <section class="progress-card" aria-label="Lernstand">
+      <div class="metric">
+        <div class="metric-heading">
+          <h2>Trefferquote</h2>
+          <span class="metric-value accuracy" data-accuracy data-color="gray">–</span>
+        </div>
+        <p class="metric-note" data-accuracy-note>Die letzten bis zu 10 Aufgaben zählen.</p>
+      </div>
+      <div class="metric">
+        <div class="metric-heading">
+          <h2>Heute geübt</h2>
+          <span class="metric-value" data-daily-points>0 / 5 Übepunkte</span>
+        </div>
+        <progress class="daily-bar" data-daily-bar value="0" max="5" aria-label="Tagesziel in Übepunkten"></progress>
+        <p class="metric-note" data-daily-note>Dein Tagesziel sind 5 Übepunkte.</p>
+      </div>
+      <div class="metric">
+        <div class="metric-heading">
+          <h2>Gesamtfortschritt</h2>
+          <span class="metric-value" data-total-points>0 Übepunkte</span>
+        </div>
+        <div class="milestones" data-milestones aria-hidden="true"></div>
+        <p class="metric-note" data-total-note></p>
+      </div>
+    </section>
+  </div>
+  <footer class="storage-status" data-storage-panel>
+    <span data-storage role="status">Speicher wird verbunden …</span>
+    <button type="button" data-retry hidden>Erneut laden</button>
+  </footer>
+  <script>(() => {
+    'use strict';
+    const rootSelector = '[data-edulo-id="zehnerbrueche-dezimalzahlen"]';
+    const root = document.currentScript?.closest(rootSelector)
+      || [...document.querySelectorAll(rootSelector)].reverse().find(element => !element.dataset.eduloInitialized);
+    if (!root || root.dataset.eduloInitialized) return;
+    root.dataset.eduloInitialized = '1';
+    const q = selector => root.querySelector(selector);
+    /* EDULO_BRIDGE */
+    /* APP_JS */
+  })();</script>
+</main>
+</body>
+</html>

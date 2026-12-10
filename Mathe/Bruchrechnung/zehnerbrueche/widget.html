@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zehnerbrüche in Dezimalzahlen umwandeln</title>
+</head>
+<body>
+<!-- EDULO_WIDGET_KEY:zehnerbrueche-dezimalzahlen -->
+<main class="dezimaluebung" data-edulo-id="zehnerbrueche-dezimalzahlen">
+  <style>.dezimaluebung {
+  --ink: #17283e;
+  --muted: #4a5b71;
+  --line: #d7e1ee;
+  --accent: #244ba7;
+  --soft: #edf3fa;
+  --positive: #176345;
+  --warning: #8d5a12;
+  --negative: #9b3545;
+  width: 100%;
+  margin: 0;
+  font: 16px/1.5 system-ui, sans-serif;
+  color: var(--ink);
+}
+
+.dezimaluebung *, .dezimaluebung { box-sizing: border-box; }
+.dezimaluebung [hidden] { display: none !important; }
+.dezimaluebung h2, .dezimaluebung p { margin: 0; }
+.dezimaluebung :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.dezimaluebung .exercise-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.dezimaluebung .exercise-card, .dezimaluebung .progress-card {
+  min-width: 0;
+  padding: clamp(14px, 3vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+
+.dezimaluebung .exercise-card { flex: 2 1 420px; background: #fff; }
+.dezimaluebung .progress-card { flex: 1 1 255px; background: #f9fbfe; }
+
+.dezimaluebung .exercise-card h2 {
+  margin-bottom: 16px;
+  font-size: clamp(1.16rem, 2.4vw, 1.5rem);
+  line-height: 1.25;
+  letter-spacing: -.025em;
+}
+
+.dezimaluebung fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+
+.dezimaluebung .equation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2.7vw, 24px);
+  min-width: 0;
+  padding: 21px clamp(8px, 2.5vw, 24px);
+  border-radius: 14px;
+  background: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.dezimaluebung .fraction {
+  display: grid;
+  flex: 0 0 max-content;
+  min-width: 2.7em;
+  text-align: center;
+  font-size: clamp(1.55rem, 4vw, 2.55rem);
+  font-weight: 720;
+  line-height: 1.12;
+}
+
+.dezimaluebung .fraction span { padding: .12em .15em; white-space: nowrap; }
+.dezimaluebung .numerator { border-bottom: 2px solid currentColor; }
+.dezimaluebung .equals { color: var(--muted); font-size: clamp(1.25rem, 3.2vw, 2rem); }
+
+.dezimaluebung .answer-label {
+  position: relative;
+  display: grid;
+  width: min(100%, 12rem);
+  min-width: 0;
+}
+
+.dezimaluebung .answer-label span {
+  position: absolute;
+  z-index: 1;
+  top: -1.32rem;
+  left: 1px;
+  font-size: .79rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.dezimaluebung input {
+  width: 100%;
+  min-width: 0;
+  min-height: 54px;
+  padding: 5px 9px;
+  border: 1px solid #8195b0;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink);
+  font: 650 clamp(1.08rem, 2.9vw, 1.55rem)/1.35 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.dezimaluebung input::placeholder { color: #576980; font-size: .82em; opacity: 1; }
+.dezimaluebung input[aria-invalid="true"] { border-color: var(--negative); }
+.dezimaluebung input[readonly] { background: #f6f9fd; }
+
+.dezimaluebung .exercise-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.dezimaluebung button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  background: #fff;
+  font: 650 .93rem/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.dezimaluebung button:hover:enabled { background: var(--soft); }
+.dezimaluebung button:disabled { opacity: .6; cursor: default; }
+.dezimaluebung button.primary-button { padding-inline: 16px; background: var(--accent); border-color: var(--accent); color: #fff; }
+.dezimaluebung button.primary-button:hover:enabled { background: #193883; }
+
+.dezimaluebung .exercise-feedback p { margin-top: 11px; font-size: .94rem; }
+.dezimaluebung .exercise-feedback p:empty { display: none; }
+.dezimaluebung .exercise-feedback [data-kind="error"] { color: var(--negative); }
+.dezimaluebung .exercise-feedback [data-kind="correct"] { color: var(--positive); font-weight: 650; }
+.dezimaluebung .exercise-feedback [data-kind="revealed"] { color: var(--accent); }
+.dezimaluebung [data-hint-text] { padding: 9px 12px; border-left: 3px solid var(--accent); border-radius: 5px; background: var(--soft); }
+
+.dezimaluebung .metric + .metric { padding-top: 13px; margin-top: 13px; border-top: 1px solid var(--line); }
+
+.dezimaluebung .metric-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 8px;
+}
+
+.dezimaluebung .metric-heading h2 { font-size: 1rem; line-height: 1.3; }
+.dezimaluebung .metric-value { font-size: .99rem; font-weight: 730; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dezimaluebung .metric-note { margin-top: 4px; font-size: .83rem; color: var(--muted); }
+
+.dezimaluebung .accuracy { padding: 2px 8px; border-radius: 6px; background: #e8eef6; color: var(--muted); }
+.dezimaluebung .accuracy[data-color="red"] { background: #fae9ed; color: var(--negative); }
+.dezimaluebung .accuracy[data-color="yellow"] { background: #fff0cf; color: var(--warning); }
+.dezimaluebung .accuracy[data-color="green"] { background: #e1f3ea; color: var(--positive); }
+
+.dezimaluebung .daily-bar {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: #dfe8f4;
+  color: var(--accent);
+}
+
+.dezimaluebung .daily-bar[data-complete="true"] { color: var(--positive); }
+.dezimaluebung .daily-bar::-webkit-progress-bar { border-radius: 4px; background: #dfe8f4; }
+.dezimaluebung .daily-bar::-webkit-progress-value { border-radius: 4px; background: currentColor; }
+.dezimaluebung .daily-bar::-moz-progress-bar { border-radius: 4px; background: currentColor; }
+
+.dezimaluebung .milestones { display: grid; grid-template-columns: repeat(19, minmax(0, 1fr)); gap: 3px; margin-top: 8px; }
+.dezimaluebung .milestones span { height: 8px; border-radius: 3px; background: #dfe8f4; }
+.dezimaluebung .milestones [data-color="yellow"] { background: #d89429; }
+.dezimaluebung .milestones [data-color="green"] { background: #27835e; }
+
+.dezimaluebung .storage-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: .83rem;
+}
+</style>
+  <div class="exercise-layout">
+    <section class="exercise-card" aria-labelledby="zehnerbrueche-auftrag">
+      <h2 id="zehnerbrueche-auftrag">Schreibe den Bruch als Dezimalzahl.</h2>
+      <form data-form novalidate>
+        <fieldset data-controls disabled>
+          <div class="equation">
+            <div class="fraction" data-fraction role="math" aria-label="Bruch">
+              <span class="numerator" data-numerator aria-hidden="true">–</span>
+              <span data-denominator aria-hidden="true">–</span>
+            </div>
+            <span class="equals" aria-hidden="true">=</span>
+            <label class="answer-label">
+              <span>Dezimalzahl</span>
+              <input type="text" data-answer inputmode="decimal" maxlength="32" autocomplete="off"
+                spellcheck="false" placeholder="z. B. 0,75" aria-describedby="zehnerbrueche-rueckmeldung">
+            </label>
+          </div>
+          <div class="exercise-actions">
+            <button type="submit" class="primary-button" data-submit>Prüfen</button>
+            <button type="button" data-hint>Tipp</button>
+            <button type="button" data-reveal hidden>Lösung zeigen</button>
+          </div>
+        </fieldset>
+      </form>
+      <div id="zehnerbrueche-rueckmeldung" class="exercise-feedback" role="status" aria-atomic="true">
+        <p data-feedback></p>
+        <p data-hint-text></p>
+      </div>
+    </section>
+
+    <section class="progress-card" aria-label="Lernstand">
+      <div class="metric">
+        <div class="metric-heading">
+          <h2>Trefferquote</h2>
+          <span class="metric-value accuracy" data-accuracy data-color="gray">–</span>
+        </div>
+        <p class="metric-note" data-accuracy-note>Die letzten bis zu 10 Aufgaben zählen.</p>
+      </div>
+      <div class="metric">
+        <div class="metric-heading">
+          <h2>Heute geübt</h2>
+          <span class="metric-value" data-daily-points>0 / 5 Übepunkte</span>
+        </div>
+        <progress class="daily-bar" data-daily-bar value="0" max="5" aria-label="Tagesziel in Übepunkten"></progress>
+        <p class="metric-note" data-daily-note>Dein Tagesziel sind 5 Übepunkte.</p>
+      </div>
+      <div class="metric">
+        <div class="metric-heading">
+          <h2>Gesamtfortschritt</h2>
+          <span class="metric-value" data-total-points>0 Übepunkte</span>
+        </div>
+        <div class="milestones" data-milestones aria-hidden="true"></div>
+        <p class="metric-note" data-total-note></p>
+      </div>
+    </section>
+  </div>
+  <footer class="storage-status" data-storage-panel>
+    <span data-storage role="status">Speicher wird verbunden …</span>
+    <button type="button" data-retry hidden>Erneut laden</button>
+  </footer>
+  <script>(() => {
+    'use strict';
+    const rootSelector = '[data-edulo-id="zehnerbrueche-dezimalzahlen"]';
+    const root = document.currentScript?.closest(rootSelector)
+      || [...document.querySelectorAll(rootSelector)].reverse().find(element => !element.dataset.eduloInitialized);
+    if (!root || root.dataset.eduloInitialized) return;
+    root.dataset.eduloInitialized = '1';
+    const q = selector => root.querySelector(selector);
+    // Included by build.cjs. Changes only the widget's own task layout.
+function createEduloFooter({root, widget}) {
+  const wrapper = widget?.contentWrapper?.[0];
+  const doc = wrapper?.ownerDocument;
+  const footer = doc?.getElementById('footerButtons');
+  let frame = null; try { frame = root.ownerDocument.defaultView.frameElement; } catch {}
+  if (!wrapper || !footer || !(wrapper.contains(root) || (frame && wrapper.contains(frame))) || footer.contains(root)) throw Error('Footer nicht eindeutig der eigenen Aufgabe zugeordnet.');
+  if (widget.isEditor || widget.JSON?.asTest === '1' || widget.JSON?.remoteUserData) throw Error('Footer im Editor, Prüfungsmodus oder in fremden Antworten nicht verändern.');
+  const win = doc.defaultView;
+  const original = {hidden: footer.hidden, display: footer.style.getPropertyValue('display'), dp: footer.style.getPropertyPriority('display'), bottom: wrapper.style.getPropertyValue('bottom'), bp: wrapper.style.getPropertyPriority('bottom')};
+  const restoreProperty = (el, key, value, priority) => value ? el.style.setProperty(key, value, priority) : el.style.removeProperty(key);
+  function measure() {
+    const rect = el => { const r = el.getBoundingClientRect(); return {width: r.width, height: r.height, top: r.top, bottom: r.bottom}; };
+    return {viewport: {width: win.innerWidth, height: win.innerHeight}, wrapper: rect(wrapper), footer: rect(footer), footerDisplay: win.getComputedStyle(footer).display, wrapperBottom: win.getComputedStyle(wrapper).bottom};
+  }
+  function refresh() {
+    // refreshAll() would rebuild content and can re-evaluate answers: deliberately not used.
+    try { if (widget.contentWrapper.data?.('jsp') && typeof widget.refreshScrollbars === 'function') widget.refreshScrollbars(); } catch {}
+    win.dispatchEvent(new win.Event('resize'));
+    if (root.ownerDocument.defaultView !== win) root.ownerDocument.defaultView.dispatchEvent(new root.ownerDocument.defaultView.Event('resize'));
+  }
+  function restore() {
+    footer.hidden = original.hidden;
+    restoreProperty(footer, 'display', original.display, original.dp);
+    restoreProperty(wrapper, 'bottom', original.bottom, original.bp);
+    refresh();
+  }
+  function setHidden() {
+    if (!footer.isConnected || !wrapper.isConnected) throw Error('Edulo hat den Footer ersetzt. Neu verbinden.');
+    const position = win.getComputedStyle(wrapper).position;
+    if (footer.hidden && footer.style.getPropertyValue('display') === 'none' && (!['absolute','fixed'].includes(position) || wrapper.style.bottom === '0px')) return;
+    footer.hidden = true; footer.style.setProperty('display', 'none', 'important');
+    if (position === 'absolute' || position === 'fixed') wrapper.style.setProperty('bottom', '0px', 'important');
+    refresh();
+  }
+  async function hide() {
+    const before = measure();
+    setHidden(); await new Promise(r => setTimeout(r, 200));
+    const after = measure();
+    return {before, after, gainedHeight: after.wrapper.height - before.wrapper.height, note: 'Actual measured wrapper height; not a server or scoring test'};
+  }
+  return {hide, setHidden, restore, measure, isCurrent: () => footer.isConnected && wrapper.isConnected && doc.getElementById('footerButtons') === footer && widget.contentWrapper?.[0] === wrapper};
+}
+
+// Inlined by build.cjs. No global variables, network requests or generated messages.
+const createEduloBridge = (() => {
+  const PREFIX = 'EDULO2:';
+  const COLORS = ['gray', 'green', 'yellow', 'red'];
+  const clone = value => JSON.parse(JSON.stringify(value));
+  const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function encode(value) {
+    const bytes = new TextEncoder().encode(JSON.stringify(value));
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return PREFIX + btoa(binary);
+  }
+  function decode(raw) {
+    if (!raw.startsWith(PREFIX)) throw Error('Unbekannter Speicherstand. Originaldaten bleiben erhalten.');
+    return JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(Uint8Array.from(atob(raw.slice(PREFIX.length)), c => c.charCodeAt(0))));
+  }
+  return function create(options) {
+    const {root, widgetId, fresh, validate, onStatus = () => {}} = options;
+    if (!root || !/^[a-z][a-z0-9-]+$/.test(widgetId) || typeof fresh !== 'function' || typeof validate !== 'function') throw Error('Ungültige Bridge-Konfiguration.');
+    const version = options.stateVersion || 1;
+    const query = new URLSearchParams(location.search);
+    const count = options.scoreCount ?? 20;
+    if (!Number.isInteger(count) || count < 1 || count > 100) throw Error('Ungültige Punktezahl.');
+    const stateId = options.stateId || query.get('STATE_ID') || '';
+    const prefix = options.scorePrefix || query.get('SCORE_PREFIX') || 'e2_cloze_text_input_';
+    const show = options.showFields ?? (query.get('SHOW_FIELDS') === '1');
+    const localKey = 'schule-edulo:' + widgetId;
+    const hidden = new Map(), listeners = [];
+    let mode = '', host = null, fields = [], moduleLink = null, lastRaw = '', current = null;
+    let ready = false, disposed = false, pending = null, timer = null, removal = null;
+    let hideFooter = options.hideFooter ?? true, footer = null, footerObserver = null, footerError = '';
+    function restoreFooter() {
+      footerObserver?.disconnect(); footerObserver = null;
+      footer?.restore(); footer = null; footerError = '';
+    }
+    function syncFooter() {
+      if (!ready || disposed || !root.isConnected || !hideFooter || mode !== 'edulo' || editor() || moduleLink?.w.JSON?.asTest === '1' || moduleLink?.w.JSON?.remoteUserData) { restoreFooter(); return; }
+      const w = moduleLink?.w, doc = w?.contentWrapper?.[0]?.ownerDocument;
+      if (!doc) { footerError = 'Edulo-Inhaltsbereich fehlt.'; return; }
+      if (!footerObserver) {
+        footerObserver = new MutationObserver(syncFooter);
+        footerObserver.observe(doc.documentElement, {childList: true, subtree: true});
+      }
+      try {
+        if (footer && !footer.isCurrent()) { footer.restore(); footer = null; }
+        if (!footer) footer = createEduloFooter({root, widget: w});
+        footer.setHidden(); footerError = '';
+      } catch (e) { footerError = e.message; }
+    }
+    function setFooterHidden(value) {
+      if (typeof value !== 'boolean') throw Error('hideFooter erwartet true oder false.');
+      hideFooter = value; syncFooter();
+    }
+    const status = (text, error = false) => onStatus({text, error, mode});
+    function docs() {
+      const out = [];
+      for (const win of [window, window.parent, window.top]) try {
+        if (!out.some(x => x.doc === win.document)) out.push({win, doc: win.document});
+      } catch {} // A blocked parent is never replaced by localStorage in Edulo mode.
+      return out;
+    }
+    function editor() {
+      return docs().some(({win, doc}) => win.widget?.isEditor === true || doc.body?.classList.contains('editor') || new URLSearchParams(win.location.search).get('editor') === '1');
+    }
+    function matches(id) {
+      return docs().flatMap(({doc}) => [...doc.querySelectorAll('input,textarea')].filter(el => !root.contains(el) && (el.id === id || el.name === id) && (el.tagName === 'TEXTAREA' || ['text', 'hidden', 'number'].includes(el.type))));
+    }
+    function one(id) {
+      const found = [...new Set(matches(id))];
+      if (found.length > 1) throw Error('Mehrdeutige Edulo-Feldzuordnung: ' + id);
+      return found[0] || null;
+    }
+    function resolve() {
+      const candidates = stateId ? [one(stateId)].filter(Boolean) : [...new Set(['e1_input', 'e1_text_input', 'e1_cloze_text_input_1', 'e1'].flatMap(matches))];
+      if (candidates.length > 1) throw Error('Mehrere E1-Felder. STATE_ID festlegen.');
+      const h = candidates[0] || null, f = Array.from({length: count}, (_, i) => one(prefix + (i + 1)));
+      if (h && f.includes(h)) throw Error('Speicher und Punkte dürfen nicht dasselbe Feld sein.');
+      return {h, f};
+    }
+    function bridge() {
+      const links = [], seen = new Set();
+      for (const {win} of docs()) {
+        const w = win.widget;
+        if (!w || seen.has(w) || typeof w.findModule !== 'function' || typeof w.forEachContent !== 'function') continue;
+        seen.add(w);
+        const mod = w.findModule('cloze_text'), storage = w.findModule('save_load');
+        if (!mod || !storage || !['loadUserInput', 'saveUserInput', 'checkSingleClozeInput'].every(k => typeof mod[k] === 'function') || typeof storage.save !== 'function') continue;
+        if (storage.JSON?.active === 'false' || w.JSON?.remoteUserData || (w.JSON?.asTest === '1' && w.testData?.d && w.testData?.ds)) throw Error('Diese Edulo-Ansicht erlaubt keine normale Speicherung.');
+        w.forEachContent(content => {
+          if (content.module !== mod || !Array.isArray(content.clozeInputs)) return true;
+          const groups = fields.map(field => content.clozeInputs.filter(item => item.inputElement?.[0] === field));
+          if (groups.every(g => g.length === 1)) {
+            const items = groups.map(g => g[0]);
+            if (content.JSON?.nocheck === 'true' || items.some(i => i.JSON.predefined === 'true' || i.JSON.connected === 'true' || i.JSON.unchecked === 'true')) throw Error('E2 braucht normale, unabhängige Lücken mit Lösung 1.');
+            if (new Set(items.map(i => i.JSON.id)).size !== count || items.some(i => !Array.isArray(i.JSON.values) || !i.JSON.values.some(v => String(v.value) === '1'))) throw Error('E2-ID oder richtige Lösung stimmt nicht.');
+            links.push({w, mod, storage, content, items});
+          }
+          return true;
+        });
+      }
+      if (links.length > 1) throw Error('Mehrdeutiges Edulo-Lückenmodul.');
+      return links[0] || null;
+    }
+    function hide() {
+      if (mode !== 'edulo' || editor()) { restore(); return; }
+      syncFooter();
+      if (show) { restoreFields(); return; }
+      const allowed = new Set([host, ...fields]);
+      for (const field of allowed) {
+        if (!field) continue;
+        const moduleId = field === host ? (options.stateModuleId || 'e1') : (options.scoreModuleId || prefix.split('_')[0]);
+        const safe = el => el && el !== el.ownerDocument.body && el !== el.ownerDocument.documentElement && el.contains(field) && !el.contains(root) && !el.querySelector('iframe') && [...el.querySelectorAll('input,textarea,select')].every(f => allowed.has(f));
+        const mod = field.ownerDocument.getElementById(moduleId), container = field.closest('.inputcontainer');
+        const target = safe(mod) ? mod : safe(container) ? container : field;
+        if (!hidden.has(target)) hidden.set(target, {hidden: target.hidden, display: target.style.getPropertyValue('display'), priority: target.style.getPropertyPriority('display')});
+        target.hidden = true; target.style.setProperty('display', 'none', 'important');
+      }
+    }
+    function restore() {
+      restoreFooter(); restoreFields();
+    }
+    function restoreFields() {
+      for (const [el, old] of hidden) {
+        el.hidden = old.hidden;
+        if (old.display) el.style.setProperty('display', old.display, old.priority); else el.style.removeProperty('display');
+      }
+      hidden.clear();
+    }
+    function nativeWrite(el, value, force = false) {
+      if (!el?.isConnected || el.disabled || el.readOnly) throw Error('Edulo-Feld fehlt oder ist gesperrt.');
+      if (!force && String(el.value) === value) return;
+      const win = el.ownerDocument.defaultView;
+      const proto = el.tagName === 'TEXTAREA' ? win.HTMLTextAreaElement.prototype : win.HTMLInputElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+      if (!setter) throw Error('Nativer Feldzugriff fehlt.');
+      setter.call(el, value);
+      for (const type of ['input', 'change']) el.dispatchEvent(new win.Event(type, {bubbles: true}));
+      if (String(el.value) !== value) throw Error('Edulo hat den Speicherwert verändert.');
+    }
+    function row(item) { return {id: item.JSON.id, v: String(item.inputElement.val()), l: item.last || '', c: item.correct, h: item.helped}; }
+    function target(item, color) { return {id: item.JSON.id, v: color === 'gray' ? '' : color === 'red' ? '0' : '1', l: '', c: ['green', 'yellow'].includes(color) ? 'true' : 'false', h: color === 'yellow' ? 'true' : 'false'}; }
+    function checked(data, scores) {
+      if (!validate(data) || !Array.isArray(scores) || scores.length !== count || scores.some(s => !COLORS.includes(s))) throw Error('Ungültiger Lern- oder Punktestand. Originalstand bleibt erhalten.');
+      return {widget: widgetId, version, data: clone(data), scores: [...scores]};
+    }
+    function parse(raw) {
+      let value = decode(raw);
+      if (value.widget === widgetId && value.version !== version && typeof options.migrateSnapshot === 'function') value = options.migrateSnapshot(clone(value));
+      if (value.widget !== widgetId || value.version !== version) throw Error('Fremder oder älterer Lernstand. Migration erforderlich.');
+      return checked(value.data, value.scores);
+    }
+    function ensure() {
+      if (!ready || disposed) throw Error('Speicher noch nicht verbunden.');
+      if (editor()) { restore(); throw Error('Editor-Vorschau: Speicherung gesperrt.'); }
+      if (!root.isConnected) throw Error('Widget wurde entfernt.');
+      if (mode === 'edulo') {
+        const r = resolve();
+        if (!r.h || !r.f.every(Boolean)) throw Error('Edulo-Felder fehlen. Kein lokaler Ersatzspeicher.');
+        if (String(r.h.value) !== lastRaw) throw Error('E1 wurde extern geändert. Neu laden statt überschreiben.');
+        host = r.h; fields = r.f; moduleLink = bridge();
+        if (!moduleLink) throw Error('Edulo-Statusschnittstelle fehlt. Keine vereinfachte 0/1-Ersatzbewertung.');
+        hide();
+      } else if (localStorage.getItem(localKey) !== (lastRaw || null)) throw Error('Ein anderer Tab hat den Lernstand geändert. Bitte neu laden.');
+    }
+    async function load() {
+      if (disposed) throw Error('Bridge wurde beendet.');
+      ready = false;
+      if (editor()) {
+        mode = 'editor'; restore(); current = checked(fresh(), Array(count).fill('gray'));
+        ready = true; status('Editor-Vorschau · keine Speicherung'); return clone(current);
+      }
+      const embedded = window.parent !== window || query.get('edulo') === '1' || query.has('data') || docs().some(({win}) => !!win.widget) || !!resolve().h;
+      mode = options.mode || (embedded ? 'edulo' : 'standalone');
+      if (!['edulo', 'standalone'].includes(mode)) throw Error('Unbekannter Betriebsmodus.');
+      try {
+        if (mode === 'edulo') {
+          for (let n = 0; n < (options.attempts ?? 50); n++) {
+            if (disposed) throw Error('Widget wurde entfernt.');
+            const r = resolve(); host = r.h; fields = r.f;
+            if (host && fields.every(Boolean)) { moduleLink = bridge(); if (moduleLink) break; }
+            await new Promise(r => setTimeout(r, options.retryMs ?? 200));
+          }
+          if (!host || !fields.every(Boolean) || !moduleLink) throw Error('E1, E2 oder Edulo-Statusschnittstelle nicht erreichbar.');
+          lastRaw = String(host.value);
+          if (!lastRaw.trim() && moduleLink.items.some(i => String(i.inputElement.val()) !== '')) throw Error('E1 leer, aber E2 enthält Antworten. Zuordnung prüfen.');
+        } else lastRaw = localStorage.getItem(localKey) || '';
+        current = lastRaw.trim() ? parse(lastRaw) : checked(fresh(), Array(count).fill('gray'));
+        ready = true; hide(); status(mode === 'edulo' ? 'Mit Edulo verbunden.' : 'Speicherung in diesem Browser.');
+        return clone(current); // Deliberately no E1/E2 writes and no score synchronization on load.
+      } catch (e) { ready = false; restore(); status(e.message, true); throw e; }
+    }
+    function save(data, scores = current?.scores) {
+      clearTimeout(timer); pending = null;
+      let stateWritten = false;
+      try {
+        ensure(); const next = checked(data, scores), raw = encode(next);
+        if (mode === 'standalone') { localStorage.setItem(localKey, raw); lastRaw = raw; current = next; status('In diesem Browser gespeichert.'); return clone(next); }
+        if (host.disabled || host.readOnly || (host.maxLength >= 0 && raw.length > host.maxLength)) throw Error('E1 ist gesperrt oder zu kurz.');
+        const {mod, content, items} = moduleLink;
+        const old = items.map(row), desired = items.map((item, i) => target(item, scores[i]));
+        const changed = items.map((item, i) => i).filter(i => !equal(old[i], desired[i]));
+        if (changed.some(i => fields[i].disabled || fields[i].readOnly)) throw Error('Ein Punktefeld ist gesperrt.');
+        // Preflight the entire batch before dispatching any event that can save it.
+        try {
+          mod.loadUserInput(content, changed.map(i => desired[i]));
+          for (const i of changed) {
+            if (mod.checkSingleClozeInput(items[i], content) !== (desired[i].c === 'true') || !equal(row(items[i]), desired[i])) throw Error('Edulo bewertet einen Zielwert anders.');
+          }
+          const serialized = {input: [], counter: {total: 0, correct: 0, helped: 0, wrong: 0}};
+          mod.saveUserInput(content, serialized);
+          if (changed.some(i => !equal(serialized.input.find(r => r.id === desired[i].id), desired[i]))) throw Error('Edulo-Speicherformat hat sich geändert.');
+        } catch (e) { mod.loadUserInput(content, old); throw e; }
+        // E1 is authoritative; after an interrupted commit, an explicit save retries E2.
+        try { nativeWrite(host, raw); lastRaw = raw; current = next; stateWritten = true; }
+        catch (e) { mod.loadUserInput(content, old); throw e; }
+        for (const i of changed) nativeWrite(fields[i], desired[i].v, true);
+        if (changed.some(i => !equal(row(items[i]), desired[i]))) throw Error('Punktestatus wurde nachträglich verändert.');
+        status('Lernstand an Edulo übergeben.'); return clone(next);
+      } catch (e) { status((stateWritten ? 'E1 gespeichert, Punkteabgleich unvollständig: ' : 'Nicht gespeichert: ') + e.message, true); throw e; }
+    }
+    function queueSave(data, scores = current?.scores) {
+      pending = {data: clone(data), scores: clone(scores)}; clearTimeout(timer);
+      timer = setTimeout(flush, options.debounceMs ?? 300);
+    }
+    function flush() { if (pending) { const p = pending; try { save(p.data, p.scores); } catch {} } }
+    function dispose() {
+      if (disposed) return;
+      if (root.isConnected) flush();
+      clearTimeout(timer); disposed = true; ready = false; restore(); removal?.disconnect();
+      for (const [target, type, fn] of listeners) target.removeEventListener(type, fn);
+    }
+    function listen(target, type, fn) { target.addEventListener(type, fn); listeners.push([target, type, fn]); }
+    listen(window, 'pagehide', () => { flush(); restore(); });
+    listen(window, 'pageshow', () => { if (ready) hide(); });
+    listen(document, 'visibilitychange', () => { if (document.hidden) flush(); });
+    listen(root, 'focusout', flush);
+    removal = new MutationObserver(() => { if (!root.isConnected) dispose(); else if (editor()) restore(); });
+    removal.observe(document.documentElement, {childList: true, subtree: true});
+    return {load, save, queueSave, flush, dispose, setFooterHidden, getStatus: () => ({mode, ready, disposed, hideFooter, footerHidden: !!footer && !footerError, footerError}), getSnapshot: () => current ? clone(current) : null};
+  };
+})();
+
+    const dailyGoal = 5;
+const accuracyWindow = 10;
+const maxDenominatorExponent = 4;
+const maxResultExponent = 2;
+const dailyRates = [
+  {below: dailyGoal, points: 1, label: '1'},
+  {below: 15, points: 1 / 2, label: '½'},
+  {below: 30, points: 1 / 4, label: '¼'},
+  {below: 50, points: 1 / 8, label: '⅛'},
+  {below: Infinity, points: 1 / 16, label: '1/16'}
+];
+const milestones = Array.from({length: 19}, (_, index) => (index + 1) * 10);
+const berlinDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit'
+});
+const pointFormat = new Intl.NumberFormat('de-DE', {maximumFractionDigits: 4});
+const percentFormat = new Intl.NumberFormat('de-DE', {style: 'percent', maximumFractionDigits: 1});
+const rateFor = points => dailyRates.find(stage => points < stage.below);
+const randomInt = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+
+function dayOf(timestamp = Date.now()) {
+  const parts = berlinDate.formatToParts(timestamp);
+  return ['year', 'month', 'day'].map(type => parts.find(part => part.type === type).value).join('-');
+}
+
+function newTask() {
+  const places = randomInt(1, maxDenominatorExponent);
+  const highestExponent = randomInt(0, places + maxResultExponent);
+  let numerator;
+  do {
+    numerator = 0;
+    for (let exponent = highestExponent; exponent >= 0; exponent--) {
+      const digit = Math.random() < 0.5 ? 0 : randomInt(1, 9);
+      numerator = numerator * 10 + digit;
+    }
+  } while (numerator === 0);
+
+  return {numerator, places, draft: '', mistakes: [], hint: false};
+}
+
+function normalizeDecimal(input) {
+  const match = input.trim().match(/^([+-]?)(\d*)(?:[,.](\d+))?$/);
+  if (!match || (!match[2] && !match[3])) return null;
+  const whole = (match[2] || '0').replace(/^0+(?=\d)/, '');
+  const fraction = (match[3] || '').replace(/0+$/, '');
+  const sign = match[1] === '-' && (whole !== '0' || fraction) ? '-' : '';
+  return sign + whole + (fraction ? ',' + fraction : '');
+}
+
+function solution(task) {
+  const digits = String(task.numerator).padStart(task.places + 1, '0');
+  return normalizeDecimal(digits.slice(0, -task.places) + ',' + digits.slice(-task.places));
+}
+
+const validDraft = value => typeof value === 'string' && value.length <= 32;
+
+function validTask(task) {
+  return Number.isInteger(task?.places) && task.places >= 1 && task.places <= maxDenominatorExponent
+    && Number.isInteger(task.numerator) && task.numerator > 0
+    && task.numerator < 10 ** (task.places + maxResultExponent + 1)
+    && validDraft(task.draft) && typeof task.hint === 'boolean'
+    && Array.isArray(task.mistakes) && task.mistakes.every(validDraft);
+}
+
+function validate(state) {
+  return Array.isArray(state?.history)
+    && (state.current === null ? state.history.length > 0 : validTask(state.current))
+    && state.history.every(task => validTask(task) && typeof task.revealed === 'boolean'
+      && typeof task.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(task.day)
+      && (task.revealed || normalizeDecimal(task.draft) === solution(task)));
+}
+
+const quality = task => task.revealed ? 0 : 2 ** -(task.mistakes.length + Number(task.hint));
+const accuracyColor = ratio => ratio === null ? 'gray' : ratio < .5 ? 'red' : ratio <= .75 ? 'yellow' : 'green';
+
+function summarize(history) {
+  const pointsByDay = new Map();
+  let total = 0;
+  let lastCredit = 0;
+  for (const task of history) {
+    const previous = pointsByDay.get(task.day) ?? 0;
+    lastCredit = quality(task) * rateFor(previous).points;
+    pointsByDay.set(task.day, previous + lastCredit);
+    total += lastCredit;
+  }
+  const recent = history.slice(-accuracyWindow);
+  const ratio = recent.length ? recent.reduce((sum, task) => sum + quality(task), 0) / recent.length : null;
+  const colors = [accuracyColor(ratio), ...milestones.map(goal => {
+    if (total >= goal) return 'green';
+    return total >= goal - 5 ? 'yellow' : 'gray';
+  })];
+  return {pointsByDay, total, lastCredit, ratio, recentCount: recent.length, colors};
+}
+
+const form = q('[data-form]');
+const controls = q('[data-controls]');
+const answer = q('[data-answer]');
+const submit = q('[data-submit]');
+const hint = q('[data-hint]');
+const reveal = q('[data-reveal]');
+const feedback = q('[data-feedback]');
+const retry = q('[data-retry]');
+const markers = milestones.map(() => document.createElement('span'));
+q('[data-milestones]').append(...markers);
+
+let state;
+let progress;
+let unsaved = false;
+let displayedDay;
+const bridge = createEduloBridge({
+  root,
+  widgetId: 'zehnerbrueche-dezimalzahlen',
+  stateVersion: 1,
+  scoreCount: 1 + milestones.length,
+  fresh: () => ({current: newTask(), history: []}),
+  validate,
+  onStatus: ({text, error, mode}) => {
+    q('[data-storage-panel]').hidden = !error && mode !== 'editor';
+    q('[data-storage]').textContent = text;
+    retry.hidden = !error;
+    retry.textContent = unsaved ? 'Erneut speichern' : 'Erneut laden';
+    if (!error) unsaved = false;
+  }
+});
+
+function save(queued = false) {
+  unsaved = true;
+  if (queued) bridge.queueSave(state, progress.colors);
+  else {
+    try { bridge.save(state, progress.colors); }
+    catch { /* The bridge reports the failure and preserves the pending exercise. */ }
+  }
+}
+
+function pointsLabel(points) {
+  if (points > 0 && points < .0001) return '< 0,0001';
+  return pointFormat.format(Math.floor(points * 10_000) / 10_000);
+}
+
+function accuracyLabel(ratio) {
+  if (ratio === null) return '–';
+  const rounded = Math.round(ratio * 1000) / 1000;
+  if (rounded === .5 && ratio < .5) return '< ' + percentFormat.format(.5);
+  if (rounded === .75 && ratio > .75) return '> ' + percentFormat.format(.75);
+  return percentFormat.format(ratio);
+}
+
+function hintFor(places) {
+  const zeros = places === 1 ? 'eine Null' : places + ' Nullen';
+  const move = places === 1 ? 'eine Stelle' : places + ' Stellen';
+  return 'Der Nenner hat ' + zeros + '. Denk dir das Komma hinter der letzten Ziffer des Zählers '
+    + 'und verschiebe es um ' + move + ' nach links. Ergänze bei Bedarf links Nullen.';
+}
+
+function showFeedback(text, kind = '') {
+  if (feedback.textContent !== text) feedback.textContent = text;
+  feedback.dataset.kind = kind;
+  if (kind === 'error') answer.setAttribute('aria-invalid', 'true');
+  else answer.removeAttribute('aria-invalid');
+}
+
+function renderTask() {
+  const complete = state.current === null;
+  const task = state.current ?? state.history.at(-1);
+  const denominator = 10 ** task.places;
+  const grouped = value => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+  q('[data-numerator]').textContent = grouped(task.numerator);
+  q('[data-denominator]').textContent = grouped(denominator);
+  q('[data-fraction]').setAttribute('aria-label', task.numerator + ' durch ' + denominator);
+  const entry = task.revealed ? solution(task) : task.draft;
+  if (answer.value !== entry) answer.value = entry;
+  answer.readOnly = complete;
+  submit.textContent = complete ? 'Neue Aufgabe' : 'Prüfen';
+  hint.hidden = complete || task.hint;
+  reveal.hidden = complete || !(task.hint || task.mistakes.length);
+  q('[data-hint-text]').textContent = !complete && task.hint ? hintFor(task.places) : '';
+
+  if (complete) {
+    const credit = progress.lastCredit;
+    const earned = pointsLabel(credit) + (credit === 1 ? ' Übepunkt' : ' Übepunkte');
+    if (task.revealed) showFeedback('Die Lösung ist ' + entry + '. Dafür gibt es 0 Übepunkte.', 'revealed');
+    else showFeedback('Richtig! Für diese Aufgabe gibt es ' + earned + '.', 'correct');
+    return;
+  }
+  const lastMistake = task.mistakes.at(-1);
+  if (lastMistake !== undefined && normalizeDecimal(lastMistake) === normalizeDecimal(task.draft)) {
+    showFeedback('Das passt noch nicht. Versuch es noch einmal.', 'error');
+  } else showFeedback('');
+}
+
+function renderToday(today = dayOf()) {
+  displayedDay = today;
+  const points = progress.pointsByDay.get(today) ?? 0;
+  const complete = points >= dailyGoal;
+  q('[data-daily-points]').textContent = complete ? pointsLabel(points) + ' Übepunkte'
+    : pointsLabel(points) + ' / ' + dailyGoal + ' Übepunkte';
+  const bar = q('[data-daily-bar]');
+  bar.value = Math.min(points, dailyGoal);
+  bar.dataset.complete = String(complete);
+  bar.setAttribute('aria-valuetext', complete ? 'Tagesziel erreicht'
+    : pointsLabel(points) + ' von ' + dailyGoal + ' Übepunkten');
+  q('[data-daily-note]').textContent = (complete ? 'Tagesziel erreicht. ' : '')
+    + 'Eine fehlerfreie Lösung bringt jetzt ' + rateFor(points).label + ' Punkt.';
+}
+
+function renderProgress() {
+  const accuracy = q('[data-accuracy]');
+  accuracy.textContent = accuracyLabel(progress.ratio);
+  accuracy.dataset.color = progress.colors[0];
+  const count = progress.recentCount;
+  q('[data-accuracy-note]').textContent = count === 0 ? 'Es zählen bis zu ' + accuracyWindow + ' Aufgaben.'
+    : count === 1 ? 'Aus der ersten abgeschlossenen Aufgabe.' : 'Aus den letzten ' + count + ' abgeschlossenen Aufgaben.';
+  q('[data-total-points]').textContent = pointsLabel(progress.total) + (progress.total === 1 ? ' Übepunkt' : ' Übepunkte');
+  markers.forEach((marker, index) => { marker.dataset.color = progress.colors[index + 1]; });
+  const next = milestones.find(goal => progress.total < goal);
+  q('[data-total-note]').textContent = next === undefined ? 'Alle Meilensteine erreicht.'
+    : 'Den nächsten Meilenstein erreichst du bei ' + next + ' Übepunkten.';
+  renderToday();
+}
+
+function watchDay() {
+  if (!root.isConnected) return;
+  const today = dayOf();
+  if (progress && today !== displayedDay) renderToday(today);
+  setTimeout(watchDay, 60_000 - Date.now() % 60_000);
+}
+
+function finish(revealed) {
+  state.history.push({...state.current, revealed, day: dayOf()});
+  state.current = null;
+  progress = summarize(state.history);
+  save();
+  renderTask();
+  renderProgress();
+  submit.focus({preventScroll: true});
+}
+
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  if (controls.disabled) return;
+  if (!state.current) {
+    state.current = newTask();
+    save();
+    renderTask();
+    answer.focus({preventScroll: true});
+    return;
+  }
+  const task = state.current;
+  task.draft = answer.value.slice(0, 32);
+  const value = normalizeDecimal(task.draft);
+  if (value === null) {
+    showFeedback('Gib eine Dezimalzahl ein, zum Beispiel 0,75. Auch ganze Zahlen sind möglich.', 'error');
+    answer.focus({preventScroll: true});
+  } else if (value === solution(task)) {
+    finish(false);
+  } else {
+    const previous = task.mistakes.at(-1);
+    if (previous === undefined || value !== normalizeDecimal(previous)) task.mistakes.push(task.draft);
+    save();
+    renderTask();
+    answer.focus({preventScroll: true});
+    answer.select();
+  }
+});
+
+answer.addEventListener('input', () => {
+  if (controls.disabled || !state.current) return;
+  state.current.draft = answer.value.slice(0, 32);
+  showFeedback('');
+  save(true);
+});
+
+hint.addEventListener('click', () => {
+  if (controls.disabled || !state.current || state.current.hint) return;
+  state.current.hint = true;
+  save();
+  renderTask();
+  answer.focus({preventScroll: true});
+});
+
+reveal.addEventListener('click', () => {
+  if (!controls.disabled && state.current && (state.current.hint || state.current.mistakes.length)) finish(true);
+});
+
+async function start() {
+  controls.disabled = true;
+  try {
+    state = (await bridge.load()).data;
+    progress = summarize(state.history);
+    renderTask();
+    renderProgress();
+    controls.disabled = bridge.getStatus().mode === 'editor';
+  } catch { /* Keep the original data and show the bridge's load error. */ }
+}
+
+retry.addEventListener('click', () => unsaved ? save() : start());
+start();
+watchDay();
+
+  })();</script>
+</main>
+</body>
+</html>
