@@ -117,7 +117,7 @@
 
 .schriftdivision .paper-rule { align-self: end; border-block-end: 1px solid #50717c; }
 .schriftdivision .paper-symbol { color: var(--muted); }
-.schriftdivision .paper-digit { color: var(--accent-strong); }
+.schriftdivision .paper-digit, .schriftdivision .paper-comma { color: var(--accent-strong); }
 
 .schriftdivision .paper-input {
   z-index: 1;
@@ -164,6 +164,21 @@
 
 .schriftdivision button:hover { background: var(--soft); }
 .schriftdivision button:disabled { opacity: .6; cursor: default; }
+.schriftdivision .keypad {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 10px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #e8f4f4;
+}
+.schriftdivision .keypad button { padding: 7px 0; font-size: 1.05rem; touch-action: manipulation; }
+.schriftdivision .keypad button:active { background: var(--accent); color: #fff; }
 .schriftdivision .primary-button { border-color: var(--accent); background: var(--accent); color: #fff; }
 .schriftdivision .primary-button:hover { border-color: var(--accent-strong); background: var(--accent-strong); }
 

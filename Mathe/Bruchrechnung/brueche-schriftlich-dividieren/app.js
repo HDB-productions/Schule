@@ -1,5 +1,6 @@
 const dailyGoal = 5;
 const accuracyWindow = 10;
+const stateVersion = 3;
 const dailyRates = [
   {below: dailyGoal, points: 1, label: '1'},
   {below: 15, points: 1 / 2, label: '½'},
@@ -79,7 +80,7 @@ function newTask(history) {
 
 const cellLabels = {
   dividend: 'Dividend', divisor: 'Divisor', digit: 'Ergebnisziffer',
-  product: 'Produkt', remainder: 'Rest', move: 'Ziffer zum Herunterziehen'
+  product: 'Produkt', remainder: 'Rest', move: 'Ziffer zum Herunterziehen', comma: 'Komma im Ergebnis'
 };
 
 function calculationGrid(task) {
@@ -117,8 +118,8 @@ function calculationGrid(task) {
     signs.push({value: '', row: productRow, column: lineStart, end: place + 1, showAt: cells.length});
     addNumber('product', calculate, product, productRow, minusColumn + 1);
     addNumber('remainder', calculate, remainder, productRow + 1, place - remainder.length + 1);
-    if (step.next?.kind === 'comma') signs.push({value: ',', row: 1, column: quotientColumn++, showAt: cells.length});
     if (step.next) addNumber('move', bring, step.next.digit, productRow + 1, place + 1);
+    if (step.next?.kind === 'comma') addNumber('comma', 'comma', ',', 1, quotientColumn++);
   }
   const quotient = steps.map(step => (step.position === dividend.length ? ',' : '') + step.digit).join('');
   return {cells, signs, steps, quotient};
@@ -129,9 +130,9 @@ function validCounts(task) {
     && Number.isSafeInteger(task.helps) && task.helps >= 0;
 }
 
-function validCurrent(task) {
+function validCurrent(task, cells) {
   if (!validFraction(task) || !validCounts(task)) return false;
-  const {cells} = calculationGrid(task);
+  cells ??= calculationGrid(task).cells;
   if (!Number.isInteger(task.cursor) || task.cursor < 0 || task.cursor >= cells.length) return false;
   const draft = task.draft;
   return draft && typeof draft === 'object' && !Array.isArray(draft)
@@ -154,8 +155,7 @@ function legacyGroup(task) {
   return task.phase + ':' + task.index;
 }
 
-function migrateSnapshot(snapshot) {
-  if (snapshot.version !== 1) return null;
+function migrateVersionOne(snapshot) {
   const {data} = snapshot;
   if (data?.current === null) return {...snapshot, version: 2};
   const old = data?.current;
@@ -164,7 +164,7 @@ function migrateSnapshot(snapshot) {
     || typeof old.hint !== 'boolean' || !old.draft || typeof old.draft !== 'object' || Array.isArray(old.draft)) {
     return null;
   }
-  const {cells} = calculationGrid(old);
+  const cells = calculationGrid(old).cells.filter(cell => cell.kind !== 'comma');
   const group = legacyGroup(old);
   const cursor = cells.findIndex(cell => cell.group === group);
   if (cursor < 0) return null;
@@ -188,6 +188,30 @@ function migrateSnapshot(snapshot) {
     current.wrong = current.draft[cursor] ?? null;
   }
   return {...snapshot, version: 2, data: {...data, current}};
+}
+
+function migrateSnapshot(snapshot) {
+  const old = snapshot.version === 1 ? migrateVersionOne(snapshot) : snapshot;
+  if (old?.version !== 2) throw Error('Älterer Lernstand konnte nicht übernommen werden.');
+  const task = old.data?.current;
+  if (task === null) return {...old, version: stateVersion};
+  if (!validFraction(task)) throw Error('Gespeicherte Aufgabe konnte nicht übernommen werden.');
+
+  const {cells} = calculationGrid(task);
+  const commaIndex = cells.findIndex(cell => cell.kind === 'comma');
+  const previousCells = cells.filter(cell => cell.kind !== 'comma');
+  if (!validCurrent(task, previousCells)) throw Error('Gespeicherter Rechenweg konnte nicht übernommen werden.');
+
+  const newIndex = index => index >= commaIndex ? index + 1 : index;
+  const draft = Object.fromEntries(Object.entries(task.draft).map(([index, value]) => [newIndex(Number(index)), value]));
+  // Version 1 already required the comma in the same step as the first added zero.
+  const needsComma = snapshot.version === 2 && task.cursor === commaIndex;
+  const current = {...task, draft, cursor: needsComma ? commaIndex : newIndex(task.cursor)};
+  if (needsComma) {
+    current.wrong = null;
+    current.helpGroup = null;
+  }
+  return {...old, version: stateVersion, data: {...old.data, current}};
 }
 
 const quality = task => task.revealed ? 0 : 2 ** -(task.errors + task.helps);
@@ -221,6 +245,7 @@ const feedback = q('[data-feedback]');
 const retry = q('[data-retry]');
 const paper = q('[data-paper]');
 const paperScroller = q('[data-paper-scroll]');
+const keypad = q('[data-keypad]');
 const markers = milestones.map(() => document.createElement('span'));
 q('[data-milestones]').append(...markers);
 
@@ -235,7 +260,7 @@ let signElements;
 const bridge = createEduloBridge({
   root,
   widgetId: 'brueche-schriftlich-dividieren',
-  stateVersion: 2,
+  stateVersion,
   scoreCount: 1 + milestones.length,
   fresh: () => ({current: newTask([]), history: []}),
   validate,
@@ -310,6 +335,7 @@ function watchDay() {
 
 function guidance(task, grid, cell) {
   if (cell.group === 'setup') return 'Der Bruchstrich bedeutet „geteilt durch“. Schreibe den Zähler zuerst und den Nenner danach.';
+  if (cell.kind === 'comma') return 'Alle Stellen vor dem Komma sind berechnet. Trenne sie durch ein Komma von den Nachkommastellen.';
   const step = grid.steps[Number(cell.group.split(':')[1])];
   switch (cell.kind) {
     case 'digit':
@@ -351,7 +377,7 @@ function buildPaper(task) {
   editCell.type = 'text';
   editCell.className = 'paper-input';
   editCell.dataset.cell = '';
-  editCell.inputMode = 'numeric';
+  editCell.inputMode = 'none';
   editCell.maxLength = 1;
   editCell.autocomplete = 'off';
   editCell.spellcheck = false;
@@ -375,7 +401,9 @@ function renderActiveCell(task) {
   hint.hidden = helped;
   reveal.hidden = !(task.helps || task.errors);
   q('[data-hint-text]').textContent = helped ? guidance(task, activeGrid, cell) : '';
-  showFeedback(wrong ? 'Prüfe diese Ziffer.' : '', wrong ? 'error' : '');
+  const prompt = cell.kind === 'comma' ? 'Setze das Komma im Ergebnis.' : '';
+  const correction = prompt || (draft === ',' ? 'Hier gehört eine Ziffer hin.' : 'Prüfe diese Ziffer.');
+  showFeedback(wrong ? correction : prompt, wrong ? 'error' : '');
 }
 
 function focusNext() {
@@ -383,9 +411,12 @@ function focusNext() {
   if (document.activeElement !== target) target.focus({preventScroll: true});
   if (state.current && target.value) target.select();
   const bounds = target.getBoundingClientRect();
+  const keys = keypad.getBoundingClientRect();
   const viewport = window.visualViewport;
   const top = viewport?.offsetTop ?? 0;
-  if (bounds.top < top || bounds.bottom > top + (viewport?.height ?? window.innerHeight)) {
+  if (target === editCell && !keypad.hidden && bounds.bottom > keys.top && bounds.top < keys.bottom) {
+    target.scrollIntoView({block: 'center', inline: 'nearest'});
+  } else if (bounds.top < top || bounds.bottom > top + (viewport?.height ?? window.innerHeight)) {
     target.scrollIntoView({block: 'nearest', inline: 'nearest'});
   } else if (target === editCell) {
     const paperBounds = paperScroller.getBoundingClientRect();
@@ -403,6 +434,7 @@ function renderTask() {
   q('[data-fraction]').setAttribute('aria-label', task.numerator + ' durch ' + task.denominator + ' als Bruch');
   buildPaper(task);
   submit.hidden = !complete;
+  keypad.hidden = complete;
   if (!complete) {
     renderActiveCell(task);
     return;
@@ -432,22 +464,23 @@ function finish(revealed) {
 function checkCell() {
   const task = state.current;
   if (!task || controls.disabled) return;
+  const cell = activeGrid.cells[task.cursor];
   const answer = editCell.value.slice(0, 1);
   if (!answer) {
     delete task.draft[task.cursor];
     renderActiveCell(task);
     save(true);
+    focusNext();
     return;
   }
   task.draft[task.cursor] = answer;
-  if (!/^\d$/.test(answer)) {
+  if (!/^[\d,]$/.test(answer)) {
     renderActiveCell(task);
-    showFeedback('Tippe eine Ziffer.', 'error');
+    showFeedback(cell.kind === 'comma' ? 'Tippe ein Komma.' : 'Tippe eine Ziffer.', 'error');
     save(true);
     focusNext();
     return;
   }
-  const cell = activeGrid.cells[task.cursor];
   if (answer !== cell.value) {
     if (task.wrong !== answer) task.errors += 1;
     task.wrong = answer;
@@ -495,6 +528,17 @@ paper.addEventListener('keydown', event => {
 
 paper.addEventListener('focusin', event => {
   if (event.target === editCell && editCell.value) editCell.select();
+});
+
+keypad.addEventListener('pointerdown', event => {
+  if (document.activeElement === editCell && event.target.closest('button[data-key]')) event.preventDefault();
+});
+
+keypad.addEventListener('click', event => {
+  const button = event.target.closest('button[data-key]');
+  if (!button || controls.disabled || !state?.current) return;
+  editCell.value = button.dataset.key === 'clear' ? '' : button.dataset.key;
+  checkCell();
 });
 
 hint.addEventListener('click', () => {
