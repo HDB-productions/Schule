@@ -198,7 +198,27 @@
 .dezimaluebung .step-note { margin: -5px 0 16px; color: var(--muted); font-size: .9rem; }
 .dezimaluebung .equation { flex-wrap: wrap; gap: 12px; }
 .dezimaluebung .decimal { font-size: clamp(1.7rem, 4vw, 2.55rem); font-weight: 720; }
-.dezimaluebung .accepted { display: contents; }
+.dezimaluebung .calculation { display: contents; }
+.dezimaluebung .equation-term { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
+.dezimaluebung .relation {
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  align-self: stretch;
+  align-items: start;
+  justify-items: center;
+  color: var(--muted);
+}
+.dezimaluebung .relation .equals { grid-row: 2; line-height: 1; }
+.dezimaluebung .relation .operation { grid-row: 3; white-space: nowrap; font-size: .83rem; font-weight: 650; }
+.dezimaluebung .divisor-entry { grid-row: 3; display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+.dezimaluebung .divisor-entry input {
+  width: clamp(3rem, 7vw, 5.3rem);
+  min-height: 44px;
+  padding-inline: 3px;
+  text-align: center;
+  font-size: .94rem;
+}
+.dezimaluebung .divisor-entry input:focus-visible { outline-offset: 1px; }
 .dezimaluebung .fraction-entry { display: grid; width: 104px; gap: 5px; }
 .dezimaluebung .fraction-entry label { display: grid; gap: 2px; }
 .dezimaluebung .fraction-entry label span { font-size: .72rem; color: var(--muted); }
@@ -214,23 +234,25 @@
 </style>
   <div class="exercise-layout">
     <section class="exercise-card" aria-labelledby="dezimalbrueche-auftrag">
-      <h2 id="dezimalbrueche-auftrag" data-step>1. Schreibe die Dezimalzahl als Zehnerbruch.</h2>
+      <h2 id="dezimalbrueche-auftrag" data-step>1. Schreibe die Dezimalzahl als Bruch.</h2>
       <p class="step-note" data-step-note></p>
       <form data-form novalidate>
         <fieldset data-controls disabled>
           <div class="equation">
             <span class="decimal" data-decimal>–</span>
-            <span class="accepted" data-accepted hidden>
-              <span class="equals" aria-hidden="true">=</span>
-              <span class="fraction" data-accepted-fraction role="math" aria-label="Angenommener Zehnerbruch">
-                <span class="numerator" data-accepted-numerator aria-hidden="true">–</span>
-                <span data-accepted-denominator aria-hidden="true">–</span>
-              </span>
-            </span>
-            <span class="equals" aria-hidden="true">=</span>
-            <div class="fraction-entry" data-answer-group role="group" aria-label="Zehnerbruch">
-              <label><span>Zähler</span><input type="text" data-answer inputmode="numeric" maxlength="8" autocomplete="off" spellcheck="false" aria-describedby="dezimalbrueche-rueckmeldung"></label>
-              <label><span>Nenner</span><input type="text" data-answer inputmode="numeric" maxlength="8" autocomplete="off" spellcheck="false" aria-describedby="dezimalbrueche-rueckmeldung"></label>
+            <span class="calculation" data-work></span>
+            <div class="equation-term" data-entry>
+              <div class="relation">
+                <span class="equals" aria-hidden="true">=</span>
+                <label class="divisor-entry" data-divisor-entry hidden>
+                  <span aria-hidden="true">:</span>
+                  <input type="text" data-divisor aria-label="Kürzungszahl" inputmode="numeric" maxlength="8" autocomplete="off" spellcheck="false" aria-describedby="dezimalbrueche-rueckmeldung">
+                </label>
+              </div>
+              <div class="fraction-entry" role="group" aria-label="Bruch">
+                <label><span>Zähler</span><input type="text" data-numerator inputmode="numeric" maxlength="8" autocomplete="off" spellcheck="false" aria-describedby="dezimalbrueche-rueckmeldung"></label>
+                <label><span>Nenner</span><input type="text" data-denominator inputmode="numeric" maxlength="8" autocomplete="off" spellcheck="false" aria-describedby="dezimalbrueche-rueckmeldung"></label>
+              </div>
             </div>
           </div>
           <div class="exercise-actions">
@@ -573,6 +595,8 @@ const createEduloBridge = (() => {
     const dailyGoal = 5;
 const accuracyWindow = 10;
 const maxDenominatorExponent = 4;
+const maxEntryLength = 8;
+const stateVersion = 2;
 const dailyRates = [
   {below: dailyGoal, points: 1, label: '1'},
   {below: 15, points: 1 / 2, label: '½'},
@@ -595,47 +619,115 @@ function dayOf(timestamp = Date.now()) {
 }
 
 function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+const blankDraft = () => ({numerator: '', denominator: '', divisor: ''});
 
 function newTask() {
   const places = randomInt(1, maxDenominatorExponent);
   const denominator = 10 ** places;
   let numerator;
   do { numerator = randomInt(1, denominator - 1); } while (gcd(numerator, denominator) === 1);
-  return {numerator, places, stage: 1, draft: [['', ''], ['', '']], mistakes: [], hint: false};
+  return {numerator, places, steps: [], draft: blankDraft(), mistakes: [], hint: false};
 }
 
 const decimalFor = task => '0,' + String(task.numerator).padStart(task.places, '0');
 const integer = value => /^\d+$/.test(value.trim()) && Number.isSafeInteger(Number(value)) ? Number(value) : null;
-function expected(task, stage = task.stage) {
-  const denominator = 10 ** task.places;
-  const divisor = stage === 1 ? 1 : gcd(task.numerator, denominator);
-  return [task.numerator / divisor, denominator / divisor];
+const originalFraction = task => ({numerator: task.numerator, denominator: 10 ** task.places, divisor: null});
+const lastStep = task => task.steps.at(-1);
+const simplified = step => !!step && gcd(step.numerator, step.denominator) === 1;
+
+function matchesDecimal(task, {numerator, denominator}) {
+  return denominator > 0 && numerator * 10 ** task.places === task.numerator * denominator;
 }
-function classify(task, draft = task.draft[task.stage - 1]) {
-  const [numerator, denominator] = draft.map(integer);
-  if (numerator === null || denominator === null || denominator === 0) return 'invalid';
-  const [wantedNumerator, wantedDenominator] = expected(task);
-  if (numerator === wantedNumerator && denominator === wantedDenominator) return 'correct';
-  if (numerator * wantedDenominator === wantedNumerator * denominator) return task.stage === 1 ? 'denominator' : 'reduce';
-  return 'wrong';
+
+function reducedBy(fraction, divisor) {
+  return {numerator: fraction.numerator / divisor, denominator: fraction.denominator / divisor, divisor};
 }
-const validDraft = value => typeof value === 'string' && value.length <= 8;
-function validTask(task) {
+
+function matchesReduction(previous, step) {
+  return step.divisor > 1 && previous.numerator === step.numerator * step.divisor
+    && previous.denominator === step.denominator * step.divisor;
+}
+
+function enteredStep(task) {
+  const {numerator, denominator, divisor} = task.draft;
+  return {numerator: integer(numerator), denominator: integer(denominator), divisor: lastStep(task) ? integer(divisor) : null};
+}
+
+function classify(task, step) {
+  if (step.numerator === null || !step.denominator) return 'invalidFraction';
+  const previous = lastStep(task);
+  if (!previous) return matchesDecimal(task, step) ? 'correct' : 'wrongFraction';
+  if (!(step.divisor > 1)) return 'invalidDivisor';
+  if (previous.numerator % step.divisor || previous.denominator % step.divisor) return 'wrongDivisor';
+  return matchesReduction(previous, step) ? 'correct' : 'wrongReduction';
+}
+
+function attemptKey(task, step) {
+  const prefix = `${task.steps.length + 1}:${step.numerator}/${step.denominator}`;
+  return step.divisor === null ? prefix : `${prefix}:${step.divisor}`;
+}
+
+const validDraftValue = value => typeof value === 'string' && value.length <= maxEntryLength;
+const positiveEntry = value => Number.isInteger(value) && value > 0 && value < 10 ** maxEntryLength;
+function validTaskBase(task) {
   return Number.isInteger(task?.places) && task.places >= 1 && task.places <= maxDenominatorExponent
     && Number.isInteger(task.numerator) && task.numerator > 0 && task.numerator < 10 ** task.places
-    && gcd(task.numerator, 10 ** task.places) > 1 && [1, 2].includes(task.stage)
-    && Array.isArray(task.draft) && task.draft.length === 2
-    && task.draft.every(pair => Array.isArray(pair) && pair.length === 2 && pair.every(validDraft))
-    && (task.stage === 1 || task.draft[0].map(integer).every((value, i) => value === expected(task, 1)[i]))
+    && gcd(task.numerator, 10 ** task.places) > 1
     && typeof task.hint === 'boolean' && Array.isArray(task.mistakes)
-    && task.mistakes.every(value => typeof value === 'string' && value.length <= 20);
+    && task.mistakes.every(key => typeof key === 'string' && key.length <= 3 * maxEntryLength + 5);
 }
+
+function validTask(task) {
+  return validTaskBase(task)
+    && ['numerator', 'denominator', 'divisor'].every(field => validDraftValue(task.draft?.[field]))
+    && Array.isArray(task.steps) && task.steps.every((step, index, steps) =>
+      positiveEntry(step?.numerator) && positiveEntry(step.denominator)
+      && (index === 0 ? step.divisor === null && matchesDecimal(task, step)
+        : positiveEntry(step.divisor) && matchesReduction(steps[index - 1], step)));
+}
+
 function validate(state) {
   return Array.isArray(state?.history)
-    && (state.current === null ? state.history.length > 0 : validTask(state.current))
+    && (state.current === null ? state.history.length > 0 : validTask(state.current) && !simplified(lastStep(state.current)))
     && state.history.every(task => validTask(task) && typeof task.revealed === 'boolean'
       && typeof task.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(task.day)
-      && (task.revealed || (task.stage === 2 && classify(task) === 'correct')));
+      && task.revealed !== simplified(lastStep(task)));
+}
+
+function migrateSnapshot(snapshot) {
+  const {data} = snapshot;
+  if (snapshot.version !== 1 || !Array.isArray(data?.history)) throw Error('Unbekannter älterer Lernstand.');
+  return {...snapshot, version: stateVersion, data: {
+    current: data.current === null ? null : migrateTask(data.current),
+    history: data.history.map(task => migrateTask(task, true))
+  }};
+}
+
+function migrateTask(task, completed = false) {
+  if (!validTaskBase(task) || ![1, 2].includes(task.stage) || !Array.isArray(task.draft) || task.draft.length !== 2
+    || !task.draft.every(pair => Array.isArray(pair) && pair.length === 2 && pair.every(validDraftValue))) {
+    throw Error('Ältere Aufgabe konnte nicht wiederhergestellt werden.');
+  }
+  const {stage, draft: pairs, ...saved} = task;
+  const [numerator, denominator] = pairs[stage - 1];
+  const original = originalFraction(task);
+  const steps = [];
+  if (stage === 2) {
+    const [firstNumerator, firstDenominator] = pairs[0].map(integer);
+    if (firstNumerator !== original.numerator || firstDenominator !== original.denominator) {
+      throw Error('Gespeicherter Zehnerbruch passt nicht zur Aufgabe.');
+    }
+    steps.push(original);
+  }
+  if (completed && !task.revealed && stage === 2) {
+    steps.push({numerator: integer(numerator), denominator: integer(denominator), divisor: gcd(original.numerator, original.denominator)});
+  }
+  // Recover wrongly penalized equivalent entries for exercises still in progress.
+  const mistakes = completed ? task.mistakes : task.mistakes.filter(key => {
+    const match = /^[12]:(\d+)\/(\d+)$/.exec(key);
+    return !match || !matchesDecimal(task, {numerator: Number(match[1]), denominator: Number(match[2])});
+  });
+  return {...saved, steps, draft: {numerator, denominator, divisor: ''}, mistakes};
 }
 
 const quality = task => task.revealed ? 0 : 2 ** -(task.mistakes.length + Number(task.hint));
@@ -662,8 +754,12 @@ function summarize(history) {
 
 const form = q('[data-form]');
 const controls = q('[data-controls]');
-const answers = [...root.querySelectorAll('[data-answer]')];
-const answer = answers[0];
+const fields = {
+  numerator: q('[data-numerator]'),
+  denominator: q('[data-denominator]'),
+  divisor: q('[data-divisor]')
+};
+const fieldEntries = Object.entries(fields);
 const submit = q('[data-submit]');
 const hint = q('[data-hint]');
 const reveal = q('[data-reveal]');
@@ -679,7 +775,8 @@ let displayedDay;
 const bridge = createEduloBridge({
   root,
   widgetId: 'dezimalzahlen-in-zehnerbrueche',
-  stateVersion: 1,
+  stateVersion,
+  migrateSnapshot,
   scoreCount: 1 + milestones.length,
   fresh: () => ({current: newTask(), history: []}),
   validate,
@@ -715,41 +812,86 @@ function accuracyLabel(ratio) {
 }
 
 function hintFor(task) {
-  if (task.stage === 1) return 'Zähle alle ' + task.places + ' Nachkommastellen, auch die Nullen. Der Nenner ist deshalb ' + (10 ** task.places) + '. Die Ziffern nach dem Komma bilden den Zähler.';
-  return 'Teile Zähler und Nenner durch dieselbe Zahl größer als 1. Prüfe danach, ob beide noch einen gemeinsamen Teiler haben.';
+  if (!lastStep(task)) return 'Für den Zehnerbruch zählst du alle ' + task.places + ' Nachkommastellen, auch die Nullen. Der Nenner ist ' + (10 ** task.places) + '. Die Ziffern nach dem Komma bilden den Zähler.';
+  return 'Suche eine ganze Zahl größer als 1, durch die du sowohl den Zähler als auch den Nenner teilen kannst.';
 }
 const corrections = {
-  invalid: 'Gib oben und unten ganze Zahlen ein. Der Nenner muss größer als 0 sein.',
-  denominator: 'Der Wert stimmt. Verwende zuerst den Nenner passend zu allen angezeigten Nachkommastellen: ',
-  reduce: 'Der Wert stimmt. Der Bruch lässt sich noch kürzen. Teile Zähler und Nenner durch ihren größten gemeinsamen Teiler.',
-  wrong: 'Das passt noch nicht. Prüfe Zähler und Nenner und versuche es erneut.'
+  invalidFraction: {field: 'fraction', message: 'Gib für Zähler und Nenner ganze Zahlen ein. Der Nenner muss größer als 0 sein.'},
+  wrongFraction: {field: 'fraction', message: 'Der Bruchwert passt noch nicht. Prüfe Zähler und Nenner.'},
+  invalidDivisor: {field: 'divisor', message: 'Gib eine ganze Kürzungszahl größer als 1 ein.'},
+  wrongDivisor: {field: 'divisor', message: 'Die Kürzungszahl muss Zähler und Nenner des vorherigen Bruchs ohne Rest teilen.'},
+  wrongReduction: {field: 'fraction', message: 'Teile Zähler und Nenner des vorherigen Bruchs durch die angegebene Kürzungszahl.'}
 };
-function showFeedback(text, kind = '') {
+function showFeedback(text, kind = '', invalid = '') {
   if (feedback.textContent !== text) feedback.textContent = text;
   feedback.dataset.kind = kind;
-  answers.forEach(input => {
-    if (kind === 'error') input.setAttribute('aria-invalid', 'true');
+  for (const [name, input] of fieldEntries) {
+    if (invalid === name || (invalid === 'fraction' && name !== 'divisor')) input.setAttribute('aria-invalid', 'true');
     else input.removeAttribute('aria-invalid');
-  });
+  }
 }
+
+function showCorrection(result) {
+  const {field, message} = corrections[result];
+  showFeedback(message, 'error', field);
+  return field === 'divisor' ? fields.divisor : fields.numerator;
+}
+
+function mathSpan(className, value) {
+  const span = document.createElement('span');
+  span.className = className;
+  span.textContent = value;
+  return span;
+}
+
+function fractionTerm({numerator, denominator, divisor}) {
+  const term = mathSpan('equation-term', '');
+  const relation = mathSpan('relation', '');
+  const equals = mathSpan('equals', '=');
+  equals.setAttribute('aria-hidden', 'true');
+  relation.append(equals);
+  if (divisor !== null) {
+    const operation = mathSpan('operation', ': ' + divisor);
+    operation.setAttribute('role', 'math');
+    operation.setAttribute('aria-label', 'gekürzt durch ' + divisor);
+    relation.append(operation);
+  }
+  const fraction = mathSpan('fraction', '');
+  fraction.setAttribute('role', 'math');
+  fraction.setAttribute('aria-label', numerator + ' durch ' + denominator);
+  const top = mathSpan('numerator', numerator);
+  const bottom = mathSpan('', denominator);
+  top.setAttribute('aria-hidden', 'true');
+  bottom.setAttribute('aria-hidden', 'true');
+  fraction.append(top, bottom);
+  term.append(relation, fraction);
+  return term;
+}
+
+function shownSteps(task) {
+  if (!task.revealed) return task.steps;
+  const previous = lastStep(task) ?? originalFraction(task);
+  const accepted = task.steps.length ? task.steps : [previous];
+  return [...accepted, reducedBy(previous, gcd(previous.numerator, previous.denominator))];
+}
+
 function renderTask() {
   const complete = state.current === null;
   const task = state.current ?? state.history.at(-1);
-  const second = task.stage === 2 || complete;
+  const reducing = !!lastStep(task);
   q('[data-decimal]').textContent = decimalFor(task);
-  q('[data-step]').textContent = second ? '2. Kürze den Bruch vollständig.' : '1. Schreibe die Dezimalzahl als Zehnerbruch.';
-  q('[data-step-note]').textContent = second ? 'Zähler und Nenner dürfen keinen gemeinsamen Teiler größer als 1 mehr haben.' : 'Verwende genau so viele Nullen im Nenner, wie die Zahl Nachkommastellen zeigt.';
-  q('[data-accepted]').hidden = !second;
-  q('[data-accepted-numerator]').textContent = task.numerator;
-  q('[data-accepted-denominator]').textContent = 10 ** task.places;
-  q('[data-accepted-fraction]').setAttribute('aria-label', task.numerator + ' durch ' + 10 ** task.places);
-  q('[data-answer-group]').setAttribute('aria-label', second ? 'Vollständig gekürzter Bruch' : 'Zehnerbruch');
-  const entry = task.revealed ? expected(task, 2).map(String) : task.draft[task.stage - 1];
-  answers.forEach((input, i) => {
-    if (input.value !== entry[i]) input.value = entry[i];
-    input.readOnly = complete;
-  });
-  submit.textContent = complete ? 'Neue Aufgabe' : second ? 'Kürzen prüfen' : 'Zehnerbruch prüfen';
+  q('[data-step]').textContent = complete ? 'Vollständig gekürzter Bruch'
+    : reducing ? '2. Kürze den Bruch vollständig.' : '1. Schreibe die Dezimalzahl als Bruch.';
+  q('[data-step-note]').textContent = reducing
+    ? 'Trage die Kürzungszahl unter dem Gleichheitszeichen ein.' : 'Du kannst mit einem Zehnerbruch beginnen oder direkt vollständig kürzen.';
+  q('[data-step-note]').hidden = complete;
+  q('[data-work]').replaceChildren(...shownSteps(task).map(fractionTerm));
+  q('[data-entry]').hidden = complete;
+  q('[data-divisor-entry]').hidden = !reducing;
+  for (const [name, input] of fieldEntries) {
+    if (input.value !== task.draft[name]) input.value = task.draft[name];
+  }
+  submit.textContent = complete ? 'Neue Aufgabe' : reducing ? 'Kürzung prüfen' : 'Bruch prüfen';
   hint.hidden = complete || task.hint;
   reveal.hidden = complete || !(task.hint || task.mistakes.length);
   q('[data-hint-text]').textContent = !complete && task.hint ? hintFor(task) : '';
@@ -759,11 +901,12 @@ function renderTask() {
       : 'Richtig! Für diese Aufgabe gibt es ' + pointsLabel(credit) + (credit === 1 ? ' Übepunkt.' : ' Übepunkte.'), task.revealed ? 'revealed' : 'correct');
     return;
   }
-  const key = task.stage + ':' + task.draft[task.stage - 1].map(integer).join('/');
-  if (task.mistakes.at(-1) === key) {
-    const kind = classify(task);
-    showFeedback(corrections[kind] + (kind === 'denominator' ? 10 ** task.places + '.' : ''), 'error');
-  } else showFeedback(second ? 'Der Zehnerbruch stimmt. Kürze ihn jetzt vollständig.' : '', second ? 'correct' : '');
+  const step = enteredStep(task);
+  const result = classify(task, step);
+  if (corrections[result] && task.mistakes.at(-1) === attemptKey(task, step)) showCorrection(result);
+  else if (reducing) showFeedback(task.steps.length === 1 ? 'Der Bruchwert stimmt. Kürze jetzt weiter.'
+    : 'Richtig gekürzt! Der Bruch lässt sich noch weiter kürzen.', 'correct');
+  else showFeedback('');
 }
 
 function renderToday(today = dayOf()) {
@@ -813,35 +956,42 @@ function finish(revealed) {
   submit.focus({preventScroll: true});
 }
 
+function readDraft() {
+  return Object.fromEntries(fieldEntries.map(([name, input]) => [name, input.value.slice(0, maxEntryLength)]));
+}
+
 form.addEventListener('submit', event => {
   event.preventDefault();
   if (controls.disabled) return;
   if (!state.current) {
     state.current = newTask();
-    save(); renderTask(); answer.focus({preventScroll: true});
+    save(); renderTask(); fields.numerator.focus({preventScroll: true});
     return;
   }
   const task = state.current;
-  task.draft[task.stage - 1] = answers.map(input => input.value.slice(0, 8));
-  const result = classify(task);
-  if (result === 'invalid') {
-    showFeedback(corrections.invalid, 'error');
-    answer.focus({preventScroll: true});
-    return;
-  }
+  task.draft = readDraft();
+  const step = enteredStep(task);
+  const result = classify(task, step);
   if (result === 'correct') {
-    if (task.stage === 2) { finish(false); return; }
-    task.stage = 2;
-    save(); renderTask(); answer.focus({preventScroll: true});
+    task.steps.push(step);
+    task.draft = blankDraft();
+    if (simplified(step)) { finish(false); return; }
+    save(); renderTask(); fields.divisor.focus({preventScroll: true});
     return;
   }
-  const key = task.stage + ':' + task.draft[task.stage - 1].map(integer).join('/');
-  if (task.mistakes.at(-1) !== key) task.mistakes.push(key);
-  save(); renderTask(); answer.focus({preventScroll: true}); answer.select();
+  if (result !== 'invalidFraction' && result !== 'invalidDivisor') {
+    const key = attemptKey(task, step);
+    if (task.mistakes.at(-1) !== key) task.mistakes.push(key);
+    save();
+    reveal.hidden = false;
+  }
+  const input = showCorrection(result);
+  input.focus({preventScroll: true});
+  input.select();
 });
-answers.forEach(input => input.addEventListener('input', () => {
+fieldEntries.forEach(([name, input]) => input.addEventListener('input', () => {
   if (controls.disabled || !state.current) return;
-  state.current.draft[state.current.stage - 1] = answers.map(field => field.value.slice(0, 8));
+  state.current.draft[name] = input.value.slice(0, maxEntryLength);
   showFeedback(''); save(true);
 }));
 
@@ -850,7 +1000,7 @@ hint.addEventListener('click', () => {
   state.current.hint = true;
   save();
   renderTask();
-  answer.focus({preventScroll: true});
+  (lastStep(state.current) ? fields.divisor : fields.numerator).focus({preventScroll: true});
 });
 
 reveal.addEventListener('click', () => {

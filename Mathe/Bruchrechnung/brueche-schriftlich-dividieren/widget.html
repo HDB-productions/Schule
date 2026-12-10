@@ -95,83 +95,71 @@
 
 .schriftdivision .paper-scroll {
   overflow-x: auto;
-  margin: 0 0 14px;
   border: 1px solid #d5e5e9;
   border-radius: 12px;
   background: #f5fafb;
 }
 
 .schriftdivision .paper {
+  --column: clamp(20px, 5.45vw, 26px);
+  --row: 36px;
+  display: grid;
+  grid-auto-columns: var(--column);
+  grid-auto-rows: var(--row);
   width: max-content;
   min-width: 100%;
-  padding: .57em .45em .59em;
-  font: 620 clamp(1.13rem, 4.65vw, 1.53rem)/1.31 ui-monospace, Consolas, monospace;
+  min-height: calc(var(--row) + 18px);
+  padding: 9px;
+  background-image: linear-gradient(to right, #dce8ee 1px, transparent 1px),
+    linear-gradient(to bottom, #dce8ee 1px, transparent 1px);
+  background-size: var(--column) var(--row);
+  background-origin: content-box;
+  background-clip: content-box;
+  font: 620 clamp(16px, 4.2vw, 20px)/1 ui-monospace, Consolas, monospace;
   font-variant-numeric: tabular-nums;
-  white-space: pre;
 }
 
-.schriftdivision .paper-top {
-  padding-inline-start: 1ch;
-  font-weight: 700;
-}
-
-.schriftdivision .paper-operator { color: var(--muted); }
-.schriftdivision .paper-start { border-block-start: 1px solid #6b8c98; }
-.schriftdivision .paper-result { color: var(--accent-strong); }
-
-.schriftdivision .paper-row {
+.schriftdivision .paper-cell {
   display: grid;
-  grid-template-columns: repeat(8, 1ch);
-  justify-items: stretch;
+  place-items: center;
+  text-align: center;
 }
 
-.schriftdivision .paper-cell { grid-row: 1; text-align: center; }
-.schriftdivision .paper-rule { grid-row: 2; border-block-end: 1px solid #50717c; }
-.schriftdivision .minus { color: var(--muted); }
-.schriftdivision .brought-digit { color: var(--accent-strong); }
-.schriftdivision .paper-entry { background: #dbedef; color: var(--accent-strong); }
+.schriftdivision .paper-rule { align-self: end; border-block-end: 1px solid #50717c; }
+.schriftdivision .paper-symbol { color: var(--muted); }
+.schriftdivision .paper-digit { color: var(--accent-strong); }
 
-.schriftdivision .instruction {
-  margin-block-end: .6em;
-  font-weight: 650;
-  line-height: 1.35;
-}
-
-.schriftdivision .instruction:empty { display: none; }
-
-.schriftdivision .answer-fields {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-  align-items: end;
-}
-
-.schriftdivision .answer-fields label {
-  display: grid;
-  flex: 0 1 7.7rem;
-  min-width: min(100%, 83px);
-  gap: 4px;
-}
-
-.schriftdivision .field-label { color: var(--muted); font-size: .82em; font-weight: 650; }
-.schriftdivision .entry-operator { margin: 0 0 10px; font-size: 1.2em; font-weight: 700; }
-
-.schriftdivision input {
+.schriftdivision .paper-input {
+  z-index: 1;
+  align-self: center;
   width: 100%;
   min-width: 0;
-  min-height: 44px;
-  padding: 6px 9px;
-  border: 1px solid #7794a1;
-  border-radius: 8px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid #3c8390;
+  border-radius: 4px;
+  outline-offset: -2px;
   background: #fff;
   color: var(--ink);
-  font: 650 1.13em/1.3 system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
+  text-align: center;
+  font: inherit;
+  font-size: max(16px, 1em);
 }
 
-.schriftdivision input[aria-invalid="true"] { border-color: var(--error); background: #fff6f6; }
+.schriftdivision .paper-input:focus-visible {
+  outline: 2px solid var(--accent);
+  background: #e6f4f4;
+}
+
+.schriftdivision .paper-input[aria-invalid="true"] {
+  border-color: var(--error);
+  outline-color: var(--error);
+  background: #fff1f3;
+}
+
 .schriftdivision .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
-.schriftdivision .answer-fields:empty + .actions { margin-top: 0; }
+.schriftdivision .actions:not(:has(button:not([hidden]))) { display: none; }
 
 .schriftdivision button {
   min-height: 44px;
@@ -239,10 +227,6 @@
 @media (min-width: 730px) {
   .schriftdivision .exercise-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 }
-
-@media (max-width: 460px) {
-  .schriftdivision .answer-fields label { flex-basis: 27%; }
-}
 </style>
   <div class="exercise-layout">
     <section class="exercise-card" aria-label="Aufgabe">
@@ -260,14 +244,12 @@
       <form data-form novalidate>
         <fieldset data-controls disabled>
           <legend class="visually-hidden">Dein Rechenweg</legend>
-          <div class="paper-scroll" data-paper-scroll hidden>
+          <div class="paper-scroll" data-paper-scroll>
             <div class="paper" data-paper role="group" aria-label="Schriftliche Division"></div>
           </div>
-          <p class="instruction" data-instruction></p>
-          <div class="answer-fields" data-fields></div>
           <div class="actions">
-            <button type="submit" class="primary-button" data-submit>Prüfen</button>
-            <button type="button" data-hint>Tipp</button>
+            <button type="submit" class="primary-button" data-submit hidden>Neue Aufgabe</button>
+            <button type="button" data-hint hidden>Tipp</button>
             <button type="button" data-reveal hidden>Lösung zeigen</button>
           </div>
         </fieldset>
@@ -679,40 +661,54 @@ function newTask(history) {
     entry.numerator === task.numerator && entry.denominator === task.denominator));
   const fraction = history.length === 0 ? {numerator: 3, denominator: 4}
     : options[Math.floor(Math.random() * options.length)];
-  return {...fraction, phase: 'setup', index: 0, draft: {}, mistake: null, errors: 0, helps: 0, hint: false};
+  return {...fraction, cursor: 0, draft: {}, wrong: null, helpGroup: null, errors: 0, helps: 0};
 }
 
-const setupFields = [
-  {key: 'dividend', label: 'Erste Zahl', length: 3},
-  {key: 'divisor', label: 'Zweite Zahl', length: 2}
-];
-const startFields = [{key: 'partial', label: 'Erste Teilzahl', length: 3}];
-const calculationFields = [
-  {key: 'digit', label: 'Ergebnisziffer', length: 1},
-  {key: 'product', label: 'Produkt', length: 3},
-  {key: 'remainder', label: 'Rest', length: 2}
-];
-const commaField = {key: 'comma', label: 'Komma im Ergebnis', length: 1, inputmode: 'decimal'};
-const moveField = {key: 'move', label: 'Nächste Ziffer', length: 1};
+const cellLabels = {
+  dividend: 'Dividend', divisor: 'Divisor', digit: 'Ergebnisziffer',
+  product: 'Produkt', remainder: 'Rest', move: 'Ziffer zum Herunterziehen'
+};
 
-function fieldsFor(phase, step) {
-  if (phase === 'setup') return setupFields;
-  if (phase === 'start') return startFields;
-  if (phase === 'calculate') return calculationFields;
-  return step.next.kind === 'comma' ? [commaField, moveField] : [moveField];
-}
+function calculationGrid(task) {
+  const {numerator, denominator} = task;
+  const dividend = String(numerator);
+  const divisor = String(denominator);
+  const steps = divisionSteps(numerator, denominator);
+  const cells = [];
+  const signs = [];
+  const addNumber = (kind, group, value, row, start) => {
+    for (const [offset, character] of [...String(value)].entries()) {
+      cells.push({kind, group, value: character, row, column: start + offset});
+    }
+  };
+  const divisorStart = dividend.length + 3;
+  const equalsColumn = divisorStart + divisor.length;
+  let quotientColumn = equalsColumn + 1;
+  addNumber('dividend', 'setup', dividend, 1, 2);
+  signs.push({value: ':', row: 1, column: divisorStart - 1, showAt: 0});
+  addNumber('divisor', 'setup', divisor, 1, divisorStart);
+  signs.push({value: '=', row: 1, column: equalsColumn, showAt: cells.length});
 
-function expectedAnswers(task, step) {
-  if (task.phase === 'setup') return {dividend: task.numerator, divisor: task.denominator};
-  if (task.phase === 'start') return {partial: step.partial};
-  if (task.phase === 'calculate') return {digit: step.digit, product: step.product, remainder: step.remainder};
-  return {comma: ',', move: step.next.digit};
-}
-
-function answerValue(field, raw = '') {
-  const text = raw.trim();
-  if (field === commaField) return text === ',' || text === '.' ? ',' : null;
-  return /^\d+$/.test(text) ? Number(text) : null;
+  for (const [index, step] of steps.entries()) {
+    const calculate = 'calculate:' + index;
+    const bring = 'bring:' + index;
+    const productRow = 2 + 2 * index;
+    const place = step.position + 2;
+    const product = String(step.product);
+    const remainder = String(step.remainder);
+    addNumber('digit', calculate, step.digit, 1, quotientColumn++);
+    const minusColumn = place - product.length;
+    const partialWidth = index === 0 ? String(step.partial).length : String(steps[index - 1].remainder).length + 1;
+    const lineStart = Math.min(minusColumn, place - partialWidth);
+    signs.push({value: '−', row: productRow, column: minusColumn, showAt: cells.length});
+    signs.push({value: '', row: productRow, column: lineStart, end: place + 1, showAt: cells.length});
+    addNumber('product', calculate, product, productRow, minusColumn + 1);
+    addNumber('remainder', calculate, remainder, productRow + 1, place - remainder.length + 1);
+    if (step.next?.kind === 'comma') signs.push({value: ',', row: 1, column: quotientColumn++, showAt: cells.length});
+    if (step.next) addNumber('move', bring, step.next.digit, productRow + 1, place + 1);
+  }
+  const quotient = steps.map(step => (step.position === dividend.length ? ',' : '') + step.digit).join('');
+  return {cells, signs, steps, quotient};
 }
 
 function validCounts(task) {
@@ -721,21 +717,15 @@ function validCounts(task) {
 }
 
 function validCurrent(task) {
-  if (!validFraction(task) || !validCounts(task)
-    || !['setup', 'start', 'calculate', 'bring'].includes(task.phase) || typeof task.hint !== 'boolean') return false;
-  const steps = divisionSteps(task.numerator, task.denominator);
-  if (!Number.isInteger(task.index) || task.index < 0 || task.index >= steps.length
-    || (['setup', 'start'].includes(task.phase) && task.index !== 0)
-    || (task.phase === 'bring' && !steps[task.index].next)) return false;
-  const fields = fieldsFor(task.phase, steps[task.index]);
-  const fieldFor = key => fields.find(field => field.key === key);
+  if (!validFraction(task) || !validCounts(task)) return false;
+  const {cells} = calculationGrid(task);
+  if (!Number.isInteger(task.cursor) || task.cursor < 0 || task.cursor >= cells.length) return false;
   const draft = task.draft;
-  if (!draft || typeof draft !== 'object' || Array.isArray(draft)
-    || !Object.entries(draft).every(([key, text]) => typeof text === 'string' && text.length <= (fieldFor(key)?.length ?? -1))) {
-    return false;
-  }
-  return task.mistake === null || (typeof task.mistake?.key === 'string'
-    && Array.isArray(task.mistake.fields) && task.mistake.fields.every(key => fieldFor(key)));
+  return draft && typeof draft === 'object' && !Array.isArray(draft)
+    && Object.entries(draft).every(([key, text]) => /^\d+$/.test(key) && Number(key) >= task.cursor
+      && Number(key) < cells.length && typeof text === 'string' && text.length === 1)
+    && (task.wrong === null || typeof task.wrong === 'string' && task.wrong.length === 1)
+    && (task.helpGroup === null || task.helpGroup === cells[task.cursor].group);
 }
 
 function validate(state) {
@@ -743,6 +733,48 @@ function validate(state) {
     && (state.current === null ? state.history.length > 0 : validCurrent(state.current))
     && state.history.every(task => validFraction(task) && validCounts(task) && typeof task.revealed === 'boolean'
       && typeof task.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(task.day));
+}
+
+function legacyGroup(task) {
+  if (task.phase === 'setup') return 'setup';
+  if (task.phase === 'start') return 'calculate:0';
+  return task.phase + ':' + task.index;
+}
+
+function migrateSnapshot(snapshot) {
+  if (snapshot.version !== 1) return null;
+  const {data} = snapshot;
+  if (data?.current === null) return {...snapshot, version: 2};
+  const old = data?.current;
+  if (!validFraction(old) || !validCounts(old) || !['setup', 'start', 'calculate', 'bring'].includes(old.phase)
+    || !Number.isInteger(old.index) || (['setup', 'start'].includes(old.phase) && old.index !== 0)
+    || typeof old.hint !== 'boolean' || !old.draft || typeof old.draft !== 'object' || Array.isArray(old.draft)) {
+    return null;
+  }
+  const {cells} = calculationGrid(old);
+  const group = legacyGroup(old);
+  const cursor = cells.findIndex(cell => cell.group === group);
+  if (cursor < 0) return null;
+  const {numerator, denominator, errors, helps} = old;
+  const current = {numerator, denominator, errors, helps, cursor, draft: {}, wrong: null,
+    helpGroup: old.hint && old.phase !== 'start' ? group : null};
+  const groupedIndexes = new Map();
+  for (let index = cursor; cells[index]?.group === group; index++) {
+    const {kind} = cells[index];
+    if (!groupedIndexes.has(kind)) groupedIndexes.set(kind, []);
+    groupedIndexes.get(kind).push(index);
+  }
+  for (const [kind, indexes] of groupedIndexes) {
+    const saved = old.phase === 'start' ? '' : old.draft[kind];
+    if (typeof saved !== 'string') continue;
+    const digits = saved.trim().replace(/^0+(?=\d)/, '');
+    if (digits.length > indexes.length) continue;
+    for (const [offset, character] of [...digits].entries()) current.draft[indexes[offset]] = character;
+  }
+  if (old.mistake?.fields?.includes(cells[cursor].kind) && current.draft[cursor] !== cells[cursor].value) {
+    current.wrong = current.draft[cursor] ?? null;
+  }
+  return {...snapshot, version: 2, data: {...data, current}};
 }
 
 const quality = task => task.revealed ? 0 : 2 ** -(task.errors + task.helps);
@@ -769,7 +801,6 @@ function summarize(history) {
 
 const form = q('[data-form]');
 const controls = q('[data-controls]');
-const fieldArea = q('[data-fields]');
 const submit = q('[data-submit]');
 const hint = q('[data-hint]');
 const reveal = q('[data-reveal]');
@@ -784,14 +815,18 @@ let state;
 let progress;
 let unsaved = false;
 let displayedDay;
-let inputs = new Map();
+let activeGrid;
+let editCell;
+let cellElements;
+let signElements;
 const bridge = createEduloBridge({
   root,
   widgetId: 'brueche-schriftlich-dividieren',
-  stateVersion: 1,
+  stateVersion: 2,
   scoreCount: 1 + milestones.length,
   fresh: () => ({current: newTask([]), history: []}),
   validate,
+  migrateSnapshot,
   onStatus: ({text, error, mode}) => {
     q('[data-storage-panel]').hidden = !error && mode !== 'editor';
     q('[data-storage]').textContent = text;
@@ -860,123 +895,34 @@ function watchDay() {
   setTimeout(watchDay, 60_000 - Date.now() % 60_000);
 }
 
-function guidance(task, step) {
-  if (task.phase === 'setup') return {
-    instruction: 'Trage die Division in der richtigen Reihenfolge ein.',
-    help: 'Der Bruchstrich bedeutet „geteilt durch“. Schreibe den Zähler zuerst und den Nenner danach.'
-  };
-  if (task.phase === 'start') return {
-    instruction: 'Mit welcher Teilzahl von links beginnst du?',
-    help: 'Nimm von links so wenige Ziffern wie möglich, sodass der Divisor hineinpasst. Ist der ganze Dividend kleiner, nimm ihn vollständig.'
-  };
-  if (task.phase === 'calculate') return {
-    instruction: 'Teile ' + step.partial + ' durch ' + task.denominator + '. Trage Ergebnisziffer, Produkt und Rest ein.',
-    help: 'Wie oft passt der Divisor in die Teilzahl? Multipliziere diese Ziffer mit dem Divisor und ziehe das Produkt von der Teilzahl ab.'
-  };
-  if (step.next.kind === 'digit') return {
-    instruction: 'Ziehe die nächste Ziffer des Dividenden zum Rest herunter.',
-    help: 'Schau oben im Dividenden unmittelbar rechts neben der zuletzt verwendeten Stelle nach.'
-  };
-  if (step.next.kind === 'comma') return {
-    instruction: 'Alle Ziffern des Dividenden sind verbraucht. Setze das Komma im Ergebnis und ergänze die nächste Ziffer neben dem Rest.',
-    help: 'Schreibe ein Komma hinter die letzte Ergebnisziffer. Hänge an den Rest eine Null an.'
-  };
-  return {
-    instruction: 'Es bleibt ein Rest. Ergänze die nächste Ziffer neben dem Rest.',
-    help: 'Hänge an den Rest eine weitere Null an.'
-  };
+function guidance(task, grid, cell) {
+  if (cell.group === 'setup') return 'Der Bruchstrich bedeutet „geteilt durch“. Schreibe den Zähler zuerst und den Nenner danach.';
+  const step = grid.steps[Number(cell.group.split(':')[1])];
+  switch (cell.kind) {
+    case 'digit':
+      return 'Wie oft passt ' + task.denominator + ' in ' + step.partial + '?';
+    case 'product':
+      return 'Multipliziere deine neue Ergebnisziffer mit dem Divisor.';
+    case 'remainder':
+      return 'Ziehe das Produkt von der Teilzahl darüber ab.';
+    case 'move':
+      return step.next.kind === 'digit'
+        ? 'Schau oben im Dividenden rechts neben der zuletzt verwendeten Stelle nach.'
+        : 'Alle Ziffern des Dividenden sind verbraucht. Hänge an den Rest eine Null an.';
+  }
 }
 
-function span(className, content) {
+function positionCell(element, {row, column, end}) {
+  element.style.gridRow = row;
+  element.style.gridColumn = end ? column + ' / ' + end : column;
+  return element;
+}
+
+function printedCell(cell, className) {
   const element = document.createElement('span');
   element.className = className;
-  element.textContent = content;
-  return element;
-}
-
-function paperRow(className) {
-  const element = document.createElement('div');
-  element.className = 'paper-row ' + className;
-  return element;
-}
-
-function place(row, content, end, className = '') {
-  const start = end - content.length + 1;
-  for (const [index, character] of [...content].entries()) {
-    const cell = span('paper-cell ' + className, character);
-    cell.style.gridColumn = String(start + index);
-    row.append(cell);
-  }
-}
-
-function paperText(value, width) {
-  const text = String(value ?? '');
-  return /^\d+$/.test(text) && text.length <= width ? text : '□';
-}
-
-function quotientText(steps, task, complete) {
-  const boundary = String(task.numerator).length;
-  let result = '';
-  for (const [index, step] of steps.entries()) {
-    if (!complete && (index > task.index || task.phase === 'start')) break;
-    if (step.position === boundary) result += ',';
-    const current = !complete && index === task.index && task.phase === 'calculate';
-    result += current ? paperText(task.draft.digit, 1) : step.digit;
-  }
-  if (!complete && task.phase === 'bring' && steps[task.index].next.kind === 'comma'
-    && answerValue(commaField, task.draft.comma) === ',') result += ',';
-  return result;
-}
-
-function renderPaper(task, steps, complete) {
-  paperScroller.hidden = !complete && task.phase === 'setup';
-  if (paperScroller.hidden) {
-    paper.replaceChildren();
-    return;
-  }
-  const dividend = String(task.numerator);
-  const result = quotientText(steps, task, complete);
-  const top = document.createElement('div');
-  top.className = 'paper-top';
-  const whole = span('paper-dividend', dividend);
-  if (complete || task.phase !== 'start') {
-    const firstEnd = steps[0].position + 1;
-    whole.replaceChildren(span('paper-start', dividend.slice(0, firstEnd)),
-      document.createTextNode(dividend.slice(firstEnd)));
-  }
-  top.append(whole, span('paper-operator', '\u00a0:\u00a0'),
-    span('paper-divisor', task.denominator), span('paper-operator', '\u00a0=\u00a0'), span('paper-result', result));
-  paper.replaceChildren(top);
-
-  if (!complete && task.phase === 'start') return;
-  for (const [index, step] of steps.entries()) {
-    if (!complete && index > task.index) break;
-    const isCurrent = !complete && index === task.index;
-    const checking = isCurrent && task.phase === 'calculate';
-    const moving = isCurrent && task.phase === 'bring';
-    const end = step.position + 2;
-    const topWidth = index === 0 ? String(step.partial).length
-      : String(steps[index - 1].remainder).length + 1;
-    const product = checking ? paperText(task.draft.product, end - 1) : String(step.product);
-    const difference = paperRow('subtraction');
-    const sign = span('paper-cell minus', '−');
-    sign.style.gridColumn = String(end - product.length);
-    difference.append(sign);
-    place(difference, product, end, checking ? 'paper-entry' : '');
-    const rule = span('paper-rule', '');
-    rule.style.gridColumn = (end - Math.max(topWidth, product.length)) + ' / ' + (end + 1);
-    difference.append(rule);
-    paper.append(difference);
-
-    const rest = paperRow('rest');
-    const remainder = checking ? paperText(task.draft.remainder, end - 1) : String(step.remainder);
-    place(rest, remainder, end, checking ? 'paper-entry' : '');
-    if (step.next && !checking) {
-      const brought = moving ? paperText(task.draft.move, 1) : String(step.next.digit);
-      place(rest, brought, end + 1, moving ? 'paper-entry' : 'brought-digit');
-    }
-    paper.append(rest);
-  }
+  element.textContent = cell.value;
+  return positionCell(element, cell);
 }
 
 function showFeedback(text = '', kind = '') {
@@ -984,80 +930,79 @@ function showFeedback(text = '', kind = '') {
   feedback.dataset.kind = kind;
 }
 
-function markInputs(invalid = []) {
-  for (const [key, input] of inputs) {
-    if (invalid.includes(key)) input.setAttribute('aria-invalid', 'true');
-    else input.removeAttribute('aria-invalid');
-  }
+function buildPaper(task) {
+  activeGrid = calculationGrid(task);
+  cellElements = activeGrid.cells.map(cell => printedCell(cell, 'paper-cell paper-' + cell.kind));
+  signElements = activeGrid.signs.map(sign => printedCell(sign, sign.end ? 'paper-rule' : 'paper-cell paper-symbol'));
+  editCell = document.createElement('input');
+  editCell.type = 'text';
+  editCell.className = 'paper-input';
+  editCell.dataset.cell = '';
+  editCell.inputMode = 'numeric';
+  editCell.maxLength = 1;
+  editCell.autocomplete = 'off';
+  editCell.spellcheck = false;
+  editCell.setAttribute('aria-describedby', 'brueche-schriftlich-dividieren-rueckmeldung');
+  paper.replaceChildren(...signElements, ...cellElements, editCell);
 }
 
-function answersFor(task, fields) {
-  return fields.map(field => answerValue(field, task.draft[field.key]));
+function renderActiveCell(task) {
+  cellElements.forEach((element, index) => { element.hidden = index >= task.cursor; });
+  signElements.forEach((element, index) => { element.hidden = activeGrid.signs[index].showAt > task.cursor; });
+  const cell = activeGrid.cells[task.cursor];
+  positionCell(editCell, cell);
+  editCell.dataset.kind = cell.kind;
+  editCell.setAttribute('aria-label', cellLabels[cell.kind]);
+  const draft = task.draft[task.cursor] ?? '';
+  if (editCell.value !== draft) editCell.value = draft;
+  const wrong = task.wrong !== null && draft === task.wrong;
+  if (wrong) editCell.setAttribute('aria-invalid', 'true');
+  else editCell.removeAttribute('aria-invalid');
+  const helped = task.helpGroup === cell.group;
+  hint.hidden = helped;
+  reveal.hidden = !(task.helps || task.errors);
+  q('[data-hint-text]').textContent = helped ? guidance(task, activeGrid, cell) : '';
+  showFeedback(wrong ? 'Prüfe diese Ziffer.' : '', wrong ? 'error' : '');
 }
 
-function focusedInput(key) {
-  const input = inputs.get(key) ?? inputs.values().next().value;
-  if (input) input.focus({preventScroll: true});
-  else submit.focus({preventScroll: true});
-}
-
-function renderFields(task, step, complete) {
-  inputs = new Map();
-  fieldArea.replaceChildren();
-  if (complete) return;
-  const fields = fieldsFor(task.phase, step);
-  for (const [index, field] of fields.entries()) {
-    if (task.phase === 'setup' && index === 1) {
-      const operator = span('entry-operator', ':');
-      operator.setAttribute('aria-hidden', 'true');
-      fieldArea.append(operator);
+function focusNext() {
+  const target = state.current ? editCell : submit;
+  if (document.activeElement !== target) target.focus({preventScroll: true});
+  if (state.current && target.value) target.select();
+  const bounds = target.getBoundingClientRect();
+  const viewport = window.visualViewport;
+  const top = viewport?.offsetTop ?? 0;
+  if (bounds.top < top || bounds.bottom > top + (viewport?.height ?? window.innerHeight)) {
+    target.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  } else if (target === editCell) {
+    const paperBounds = paperScroller.getBoundingClientRect();
+    if (bounds.left < paperBounds.left || bounds.right > paperBounds.right) {
+      target.scrollIntoView({block: 'nearest', inline: 'nearest'});
     }
-    const label = document.createElement('label');
-    label.append(span('field-label', field.label));
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.inputMode = field.inputmode ?? 'numeric';
-    input.autocomplete = 'off';
-    input.spellcheck = false;
-    input.maxLength = field.length;
-    input.dataset.entry = field.key;
-    input.value = task.draft[field.key] ?? '';
-    input.setAttribute('aria-describedby', 'brueche-schriftlich-dividieren-rueckmeldung');
-    label.append(input);
-    fieldArea.append(label);
-    inputs.set(field.key, input);
   }
 }
 
 function renderTask() {
   const complete = state.current === null;
   const task = state.current ?? state.history.at(-1);
-  const steps = divisionSteps(task.numerator, task.denominator);
-  const step = steps[task.index] ?? steps.at(-1);
   q('[data-numerator]').textContent = task.numerator;
   q('[data-denominator]').textContent = task.denominator;
   q('[data-fraction]').setAttribute('aria-label', task.numerator + ' durch ' + task.denominator + ' als Bruch');
-  renderPaper(task, steps, complete);
-  renderFields(task, step, complete);
-  submit.textContent = complete ? 'Neue Aufgabe' : 'Prüfen';
-  hint.hidden = complete || task.hint;
-  reveal.hidden = complete || !(task.helps || task.errors);
-  if (complete) {
-    q('[data-instruction]').textContent = '';
-    q('[data-hint-text]').textContent = '';
-    const credit = progress.lastCredit;
-    const points = pointsLabel(credit) + (credit === 1 ? ' Übepunkt' : ' Übepunkte');
-    const result = quotientText(steps, task, true);
-    showFeedback(task.revealed ? 'Die Dezimalzahl ist ' + result + '. Dafür gibt es 0 Übepunkte.'
-      : 'Richtig! Die Dezimalzahl ist ' + result + '. Dafür gibt es ' + points + '.', task.revealed ? 'revealed' : 'correct');
+  buildPaper(task);
+  submit.hidden = !complete;
+  if (!complete) {
+    renderActiveCell(task);
     return;
   }
-  const {instruction, help} = guidance(task, step);
-  q('[data-instruction]').textContent = instruction;
-  q('[data-hint-text]').textContent = task.hint ? help : '';
-  const mistakeActive = task.mistake?.key === JSON.stringify(answersFor(task, fieldsFor(task.phase, step)));
-  markInputs(mistakeActive ? task.mistake.fields : []);
-  showFeedback(mistakeActive ? 'Prüfe die markierten Einträge.' : '', mistakeActive ? 'error' : '');
+  editCell.hidden = true;
+  hint.hidden = true;
+  reveal.hidden = true;
+  q('[data-hint-text]').textContent = '';
+  const credit = progress.lastCredit;
+  const points = pointsLabel(credit) + (credit === 1 ? ' Übepunkt' : ' Übepunkte');
+  const result = activeGrid.quotient;
+  showFeedback(task.revealed ? 'Die Dezimalzahl ist ' + result + '. Dafür gibt es 0 Übepunkte.'
+    : 'Richtig! Die Dezimalzahl ist ' + result + '. Dafür gibt es ' + points + '.', task.revealed ? 'revealed' : 'correct');
 }
 
 function finish(revealed) {
@@ -1068,83 +1013,87 @@ function finish(revealed) {
   save();
   renderTask();
   renderProgress();
-  focusedInput();
+  focusNext();
 }
 
-function advance(task, step) {
-  if (task.phase === 'calculate' && !step.next) {
+function checkCell() {
+  const task = state.current;
+  if (!task || controls.disabled) return;
+  const answer = editCell.value.slice(0, 1);
+  if (!answer) {
+    delete task.draft[task.cursor];
+    renderActiveCell(task);
+    save(true);
+    return;
+  }
+  task.draft[task.cursor] = answer;
+  if (!/^\d$/.test(answer)) {
+    renderActiveCell(task);
+    showFeedback('Tippe eine Ziffer.', 'error');
+    save(true);
+    focusNext();
+    return;
+  }
+  const cell = activeGrid.cells[task.cursor];
+  if (answer !== cell.value) {
+    if (task.wrong !== answer) task.errors += 1;
+    task.wrong = answer;
+    save();
+    renderActiveCell(task);
+    focusNext();
+    return;
+  }
+  delete task.draft[task.cursor];
+  task.wrong = null;
+  task.cursor += 1;
+  const next = activeGrid.cells[task.cursor];
+  if (!next) {
     finish(false);
     return;
   }
-  if (task.phase === 'bring') task.index += 1;
-  task.phase = {setup: 'start', start: 'calculate', calculate: 'bring', bring: 'calculate'}[task.phase];
-  task.draft = {};
-  task.mistake = null;
-  task.hint = false;
+  if (cell.group !== next.group) task.helpGroup = null;
   save();
-  renderTask();
-  focusedInput();
+  renderActiveCell(task);
+  focusNext();
 }
 
 form.addEventListener('submit', event => {
   event.preventDefault();
   if (controls.disabled) return;
-  const task = state.current;
-  if (!task) {
-    state.current = newTask(state.history);
-    save();
-    renderTask();
-    focusedInput();
+  if (state.current) {
+    checkCell();
     return;
   }
-  const step = divisionSteps(task.numerator, task.denominator)[task.index];
-  const fields = fieldsFor(task.phase, step);
-  const expected = expectedAnswers(task, step);
-  const answers = answersFor(task, fields);
-  const empty = fields.filter(field => !task.draft[field.key]?.trim());
-  if (empty.length) {
-    markInputs(empty.map(field => field.key));
-    showFeedback('Fülle alle Felder für diesen Schritt aus.', 'error');
-    focusedInput(empty[0].key);
-    return;
-  }
-  const invalid = fields.filter((field, index) => answers[index] !== expected[field.key]);
-  if (invalid.length) {
-    const key = JSON.stringify(answers);
-    if (task.mistake?.key !== key) task.errors += 1;
-    task.mistake = {key, fields: invalid.map(field => field.key)};
-    save();
-    markInputs(task.mistake.fields);
-    showFeedback('Prüfe die markierten Einträge.', 'error');
-    reveal.hidden = false;
-    focusedInput(invalid[0].key);
-    return;
-  }
-  advance(task, step);
+  state.current = newTask(state.history);
+  save();
+  renderTask();
+  focusNext();
 });
 
-fieldArea.addEventListener('input', event => {
-  const task = state.current;
-  const input = event.target;
-  const key = input.dataset.entry;
-  if (controls.disabled || !task || inputs.get(key) !== input) return;
-  task.draft[key] = input.value.slice(0, input.maxLength);
-  markInputs();
-  showFeedback();
-  renderPaper(task, divisionSteps(task.numerator, task.denominator), false);
-  save(true);
+paper.addEventListener('input', event => {
+  if (event.target === editCell && !event.isComposing) checkCell();
+});
+
+paper.addEventListener('keydown', event => {
+  if (event.target !== editCell || event.key !== 'Enter' || event.isComposing) return;
+  event.preventDefault();
+  checkCell();
+});
+
+paper.addEventListener('focusin', event => {
+  if (event.target === editCell && editCell.value) editCell.select();
 });
 
 hint.addEventListener('click', () => {
-  if (controls.disabled || !state.current || state.current.hint) return;
-  state.current.hint = true;
-  state.current.helps += 1;
-  save();
+  if (controls.disabled || !state.current) return;
   const task = state.current;
-  q('[data-hint-text]').textContent = guidance(task, divisionSteps(task.numerator, task.denominator)[task.index]).help;
-  hint.hidden = true;
-  reveal.hidden = false;
-  focusedInput();
+  const cell = activeGrid.cells[task.cursor];
+  if (task.helpGroup === cell.group) return;
+  task.helpGroup = cell.group;
+  task.helps += 1;
+  save();
+  renderActiveCell(task);
+  focusNext();
 });
 
 reveal.addEventListener('click', () => {

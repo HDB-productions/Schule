@@ -11,23 +11,25 @@
   <style>/* APP_CSS */</style>
   <div class="exercise-layout">
     <section class="exercise-card" aria-labelledby="dezimalbrueche-auftrag">
-      <h2 id="dezimalbrueche-auftrag" data-step>1. Schreibe die Dezimalzahl als Zehnerbruch.</h2>
+      <h2 id="dezimalbrueche-auftrag" data-step>1. Schreibe die Dezimalzahl als Bruch.</h2>
       <p class="step-note" data-step-note></p>
       <form data-form novalidate>
         <fieldset data-controls disabled>
           <div class="equation">
             <span class="decimal" data-decimal>–</span>
-            <span class="accepted" data-accepted hidden>
-              <span class="equals" aria-hidden="true">=</span>
-              <span class="fraction" data-accepted-fraction role="math" aria-label="Angenommener Zehnerbruch">
-                <span class="numerator" data-accepted-numerator aria-hidden="true">–</span>
-                <span data-accepted-denominator aria-hidden="true">–</span>
-              </span>
-            </span>
-            <span class="equals" aria-hidden="true">=</span>
-            <div class="fraction-entry" data-answer-group role="group" aria-label="Zehnerbruch">
-              <label><span>Zähler</span><input type="text" data-answer inputmode="numeric" maxlength="8" autocomplete="off" spellcheck="false" aria-describedby="dezimalbrueche-rueckmeldung"></label>
-              <label><span>Nenner</span><input type="text" data-answer inputmode="numeric" maxlength="8" autocomplete="off" spellcheck="false" aria-describedby="dezimalbrueche-rueckmeldung"></label>
+            <span class="calculation" data-work></span>
+            <div class="equation-term" data-entry>
+              <div class="relation">
+                <span class="equals" aria-hidden="true">=</span>
+                <label class="divisor-entry" data-divisor-entry hidden>
+                  <span aria-hidden="true">:</span>
+                  <input type="text" data-divisor aria-label="Kürzungszahl" inputmode="numeric" maxlength="8" autocomplete="off" spellcheck="false" aria-describedby="dezimalbrueche-rueckmeldung">
+                </label>
+              </div>
+              <div class="fraction-entry" role="group" aria-label="Bruch">
+                <label><span>Zähler</span><input type="text" data-numerator inputmode="numeric" maxlength="8" autocomplete="off" spellcheck="false" aria-describedby="dezimalbrueche-rueckmeldung"></label>
+                <label><span>Nenner</span><input type="text" data-denominator inputmode="numeric" maxlength="8" autocomplete="off" spellcheck="false" aria-describedby="dezimalbrueche-rueckmeldung"></label>
+              </div>
             </div>
           </div>
           <div class="exercise-actions">
