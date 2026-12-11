@@ -188,6 +188,7 @@
   background: #e8f4f4;
 }
 .schriftdivision .keypad button { padding: 7px 0; font-size: 1.05rem; touch-action: manipulation; }
+.schriftdivision .keypad [data-check] { grid-column: 1 / -1; }
 .schriftdivision .keypad button:active { background: var(--accent); color: #fff; }
 .schriftdivision .primary-button { border-color: var(--accent); background: var(--accent); color: #fff; }
 .schriftdivision .primary-button:hover { border-color: var(--accent-strong); background: var(--accent-strong); }
@@ -275,11 +276,12 @@
             <button type="button" data-key="0">0</button>
             <button type="button" data-key="," aria-label="Komma">,</button>
             <button type="button" data-key="clear" aria-label="Eingabe löschen">⌫</button>
+            <button type="button" data-check class="primary-button">Prüfen</button>
           </div>
           <div class="actions">
             <button type="submit" class="primary-button" data-submit hidden>Neue Aufgabe</button>
             <button type="button" data-hint hidden>Tipp</button>
-            <button type="button" data-reveal hidden>Lösung zeigen</button>
+            <button type="button" data-reveal hidden>Schritt zeigen</button>
           </div>
         </fieldset>
       </form>
@@ -616,7 +618,7 @@ const createEduloBridge = (() => {
 
     const dailyGoal = 5;
 const accuracyWindow = 10;
-const stateVersion = 3;
+const stateVersion = 4;
 const dailyRates = [
   {below: dailyGoal, points: 1, label: '1'},
   {below: 15, points: 1 / 2, label: '½'},
@@ -631,17 +633,43 @@ const berlinDate = new Intl.DateTimeFormat('en-CA', {
 const pointFormat = new Intl.NumberFormat('de-DE', {maximumFractionDigits: 4});
 const percentFormat = new Intl.NumberFormat('de-DE', {style: 'percent', maximumFractionDigits: 1});
 const rateFor = points => dailyRates.find(stage => points < stage.below);
-const denominators = [2, 4, 5, 6, 8, 12, 15, 16, 20, 24, 25, 32, 40, 48, 50, 64, 75, 80];
+const previousDenominators = new Set([2, 4, 5, 6, 8, 12, 15, 16, 20, 24, 25, 32, 40, 48, 50, 64, 75, 80]);
+const oneDigit = Array.from({length: 9}, (_, index) => index + 1);
+const denominators = [25, ...[1, 10, 100].flatMap(place => oneDigit.map(digit => digit * place))];
 
 function dayOf(timestamp = Date.now()) {
   const parts = berlinDate.formatToParts(timestamp);
   return ['year', 'month', 'day'].map(type => parts.find(part => part.type === type).value).join('-');
 }
 
-function validFraction(task) {
-  return denominators.includes(task?.denominator) && Number.isInteger(task.numerator)
+function terminatesWithinFourPlaces(task) {
+  return Number.isInteger(task.numerator)
     && task.numerator > 0 && task.numerator <= 299 && task.numerator < 26 * task.denominator
     && task.numerator % task.denominator !== 0 && task.numerator * 10_000 % task.denominator === 0;
+}
+
+function necessaryFactor(denominator) {
+  for (const factor of [2, 5]) {
+    while (denominator % factor === 0) denominator /= factor;
+  }
+  return denominator;
+}
+
+function greatestCommonDivisor(first, second) {
+  while (second) [first, second] = [second, first % second];
+  return first;
+}
+
+function eligibleFraction(task) {
+  if (!denominators.includes(task?.denominator) || !terminatesWithinFourPlaces(task)) return false;
+  // Only cancel the factors that otherwise make the decimal repeat.
+  const required = necessaryFactor(task.denominator);
+  return (required === 1 || task.numerator > required)
+    && greatestCommonDivisor(task.numerator, task.denominator) === required;
+}
+
+function validFraction(task) {
+  return previousDenominators.has(task?.denominator) ? terminatesWithinFourPlaces(task) : eligibleFraction(task);
 }
 
 function divisionSteps(numerator, denominator) {
@@ -680,7 +708,7 @@ const taskPool = {proper: [], improper: [], 'leading-zero': [], 'inner-zero': []
 for (const denominator of denominators) {
   for (let numerator = 1; numerator <= 299 && numerator < 26 * denominator; numerator++) {
     const task = {numerator, denominator};
-    if (validFraction(task)) taskPool[taskGroup(task)].push(task);
+    if (eligibleFraction(task)) taskPool[taskGroup(task)].push(task);
   }
 }
 
@@ -691,7 +719,7 @@ function newTask(history) {
     entry.numerator === task.numerator && entry.denominator === task.denominator));
   const fraction = history.length === 0 ? {numerator: 3, denominator: 4}
     : options[Math.floor(Math.random() * options.length)];
-  return {...fraction, cursor: 0, draft: {}, wrong: null, helpGroup: null, errors: 0, helps: 0};
+  return {...fraction, cursor: 0, draft: {}, wrong: null, helpGroup: null, errors: 0, helps: 0, revealed: false};
 }
 
 const cellLabels = {
@@ -699,7 +727,7 @@ const cellLabels = {
   product: 'Produkt', remainder: 'Rest', move: 'Ziffer zum Herunterziehen', comma: 'Komma im Ergebnis'
 };
 
-function calculationGrid(task) {
+function calculationGrid(task, legacyOrder = false) {
   const {numerator, denominator} = task;
   const dividend = String(numerator);
   const divisor = String(denominator);
@@ -707,9 +735,11 @@ function calculationGrid(task) {
   const cells = [];
   const signs = [];
   const addNumber = (kind, group, value, row, start) => {
-    for (const [offset, character] of [...String(value)].entries()) {
-      cells.push({kind, group, value: character, row, column: start + offset});
-    }
+    const digits = [...String(value)].map((character, offset) => ({
+      kind, group, value: character, row, column: start + offset
+    }));
+    if (kind === 'remainder' && !legacyOrder) digits.reverse();
+    cells.push(...digits);
   };
   const divisorStart = dividend.length + 3;
   const equalsColumn = divisorStart + divisor.length;
@@ -760,7 +790,8 @@ function validCurrent(task, cells) {
 
 function validate(state) {
   return Array.isArray(state?.history)
-    && (state.current === null ? state.history.length > 0 : validCurrent(state.current))
+    && (state.current === null ? state.history.length > 0
+      : validCurrent(state.current) && typeof state.current.revealed === 'boolean')
     && state.history.every(task => validFraction(task) && validCounts(task) && typeof task.revealed === 'boolean'
       && typeof task.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(task.day));
 }
@@ -780,7 +811,7 @@ function migrateVersionOne(snapshot) {
     || typeof old.hint !== 'boolean' || !old.draft || typeof old.draft !== 'object' || Array.isArray(old.draft)) {
     return null;
   }
-  const cells = calculationGrid(old).cells.filter(cell => cell.kind !== 'comma');
+  const cells = calculationGrid(old, true).cells.filter(cell => cell.kind !== 'comma');
   const group = legacyGroup(old);
   const cursor = cells.findIndex(cell => cell.group === group);
   if (cursor < 0) return null;
@@ -806,14 +837,15 @@ function migrateVersionOne(snapshot) {
   return {...snapshot, version: 2, data: {...data, current}};
 }
 
-function migrateSnapshot(snapshot) {
+function migrateToVersionThree(snapshot) {
+  if (snapshot.version === 3) return snapshot;
   const old = snapshot.version === 1 ? migrateVersionOne(snapshot) : snapshot;
   if (old?.version !== 2) throw Error('Älterer Lernstand konnte nicht übernommen werden.');
   const task = old.data?.current;
-  if (task === null) return {...old, version: stateVersion};
+  if (task === null) return {...old, version: 3};
   if (!validFraction(task)) throw Error('Gespeicherte Aufgabe konnte nicht übernommen werden.');
 
-  const {cells} = calculationGrid(task);
+  const {cells} = calculationGrid(task, true);
   const commaIndex = cells.findIndex(cell => cell.kind === 'comma');
   const previousCells = cells.filter(cell => cell.kind !== 'comma');
   if (!validCurrent(task, previousCells)) throw Error('Gespeicherter Rechenweg konnte nicht übernommen werden.');
@@ -827,7 +859,34 @@ function migrateSnapshot(snapshot) {
     current.wrong = null;
     current.helpGroup = null;
   }
-  return {...old, version: stateVersion, data: {...old.data, current}};
+  return {...old, version: 3, data: {...old.data, current}};
+}
+
+function migrateSnapshot(snapshot) {
+  const previous = migrateToVersionThree(snapshot);
+  const task = previous.data?.current;
+  if (task === null) return {...previous, version: stateVersion};
+  if (!validFraction(task)) throw Error('Gespeicherte Aufgabe konnte nicht übernommen werden.');
+
+  const previousCells = calculationGrid(task, true).cells;
+  if (!validCurrent(task, previousCells)) throw Error('Gespeicherter Rechenweg konnte nicht übernommen werden.');
+  const {cells} = calculationGrid(task);
+  const position = cell => cell.row + ':' + cell.column;
+  const previousIndex = new Map(previousCells.map((cell, index) => [position(cell), index]));
+  const indexBefore = cell => previousIndex.get(position(cell));
+  const cursor = cells.findIndex(cell => indexBefore(cell) >= task.cursor);
+  const draft = {};
+  for (let index = cursor; index < cells.length; index++) {
+    const cell = cells[index];
+    const oldIndex = indexBefore(cell);
+    // Reordered rest digits that were already checked can be confirmed again in their grid cells.
+    const value = oldIndex < task.cursor ? cell.value : task.draft[oldIndex];
+    if (value !== undefined) draft[index] = value;
+  }
+  const wrong = indexBefore(cells[cursor]) === task.cursor ? task.wrong : null;
+  const helpGroup = task.helpGroup === cells[cursor].group ? task.helpGroup : null;
+  const current = {...task, cursor, draft, wrong, helpGroup, revealed: false};
+  return {...previous, version: stateVersion, data: {...previous.data, current}};
 }
 
 const quality = task => task.revealed ? 0 : 2 ** -(task.errors + task.helps);
@@ -855,6 +914,7 @@ function summarize(history) {
 const form = q('[data-form]');
 const controls = q('[data-controls]');
 const submit = q('[data-submit]');
+const check = q('[data-check]');
 const hint = q('[data-hint]');
 const reveal = q('[data-reveal]');
 const feedback = q('[data-feedback]');
@@ -959,7 +1019,7 @@ function guidance(task, grid, cell) {
     case 'product':
       return 'Multipliziere deine neue Ergebnisziffer mit dem Divisor.';
     case 'remainder':
-      return 'Ziehe das Produkt von der Teilzahl darüber ab.';
+      return 'Ziehe das Produkt von der Teilzahl darüber ab. Beginne rechts bei den Einern.';
     case 'move':
       return step.next.kind === 'digit'
         ? 'Schau oben im Dividenden rechts neben der zuletzt verwendeten Stelle nach.'
@@ -1015,10 +1075,11 @@ function renderActiveCell(task) {
   else editCell.removeAttribute('aria-invalid');
   const helped = task.helpGroup === cell.group;
   hint.hidden = helped;
-  reveal.hidden = !(task.helps || task.errors);
+  reveal.hidden = false;
   q('[data-hint-text]').textContent = helped ? guidance(task, activeGrid, cell) : '';
   const prompt = cell.kind === 'comma' ? 'Setze das Komma im Ergebnis.' : '';
-  const correction = prompt || (draft === ',' ? 'Hier gehört eine Ziffer hin.' : 'Prüfe diese Ziffer.');
+  const correction = cell.kind === 'comma' ? 'Hier gehört das Komma hin.'
+    : draft === ',' ? 'Hier gehört eine Ziffer hin.' : 'Prüfe diese Ziffer.';
   showFeedback(wrong ? correction : prompt, wrong ? 'error' : '');
 }
 
@@ -1066,8 +1127,8 @@ function renderTask() {
     : 'Richtig! Die Dezimalzahl ist ' + result + '. Dafür gibt es ' + points + '.', task.revealed ? 'revealed' : 'correct');
 }
 
-function finish(revealed) {
-  const {numerator, denominator, errors, helps} = state.current;
+function finish() {
+  const {numerator, denominator, errors, helps, revealed} = state.current;
   state.history.push({numerator, denominator, errors, helps, revealed, day: dayOf()});
   state.current = null;
   progress = summarize(state.history);
@@ -1077,23 +1138,44 @@ function finish(revealed) {
   focusNext();
 }
 
+function setDraft(value) {
+  const task = state.current;
+  if (!task || controls.disabled) return;
+  if (value) task.draft[task.cursor] = value.slice(0, 1);
+  else delete task.draft[task.cursor];
+  renderActiveCell(task);
+  save(true);
+  focusNext();
+}
+
+function advance(task, cursor) {
+  const group = activeGrid.cells[task.cursor].group;
+  for (let index = task.cursor; index < cursor; index++) delete task.draft[index];
+  task.wrong = null;
+  task.cursor = cursor;
+  const next = activeGrid.cells[task.cursor];
+  if (!next) {
+    finish();
+    return;
+  }
+  if (group !== next.group) task.helpGroup = null;
+  save();
+  renderActiveCell(task);
+  focusNext();
+}
+
 function checkCell() {
   const task = state.current;
   if (!task || controls.disabled) return;
   const cell = activeGrid.cells[task.cursor];
-  const answer = editCell.value.slice(0, 1);
+  const answer = task.draft[task.cursor];
   if (!answer) {
-    delete task.draft[task.cursor];
-    renderActiveCell(task);
-    save(true);
+    showFeedback(cell.kind === 'comma' ? 'Trage zuerst ein Komma ein.' : 'Trage zuerst eine Ziffer ein.', 'error');
     focusNext();
     return;
   }
-  task.draft[task.cursor] = answer;
   if (!/^[\d,]$/.test(answer)) {
-    renderActiveCell(task);
     showFeedback(cell.kind === 'comma' ? 'Tippe ein Komma.' : 'Tippe eine Ziffer.', 'error');
-    save(true);
     focusNext();
     return;
   }
@@ -1105,18 +1187,7 @@ function checkCell() {
     focusNext();
     return;
   }
-  delete task.draft[task.cursor];
-  task.wrong = null;
-  task.cursor += 1;
-  const next = activeGrid.cells[task.cursor];
-  if (!next) {
-    finish(false);
-    return;
-  }
-  if (cell.group !== next.group) task.helpGroup = null;
-  save();
-  renderActiveCell(task);
-  focusNext();
+  advance(task, task.cursor + 1);
 }
 
 form.addEventListener('submit', event => {
@@ -1133,7 +1204,7 @@ form.addEventListener('submit', event => {
 });
 
 paper.addEventListener('input', event => {
-  if (event.target === editCell && !event.isComposing) checkCell();
+  if (event.target === editCell && !event.isComposing) setDraft(editCell.value);
 });
 
 paper.addEventListener('keydown', event => {
@@ -1147,15 +1218,15 @@ paper.addEventListener('focusin', event => {
 });
 
 keypad.addEventListener('pointerdown', event => {
-  if (document.activeElement === editCell && event.target.closest('button[data-key]')) event.preventDefault();
+  if (document.activeElement === editCell && event.target.closest('button')) event.preventDefault();
 });
 
 keypad.addEventListener('click', event => {
   const button = event.target.closest('button[data-key]');
   if (!button || controls.disabled || !state?.current) return;
-  editCell.value = button.dataset.key === 'clear' ? '' : button.dataset.key;
-  checkCell();
+  setDraft(button.dataset.key === 'clear' ? '' : button.dataset.key);
 });
+check.addEventListener('click', checkCell);
 
 hint.addEventListener('click', () => {
   if (controls.disabled || !state.current) return;
@@ -1170,7 +1241,14 @@ hint.addEventListener('click', () => {
 });
 
 reveal.addEventListener('click', () => {
-  if (!controls.disabled && state.current && (state.current.helps || state.current.errors)) finish(true);
+  const task = state.current;
+  if (controls.disabled || !task) return;
+  const {cells} = activeGrid;
+  const {kind, group} = cells[task.cursor];
+  let end = task.cursor + 1;
+  while (cells[end]?.kind === kind && cells[end].group === group) end += 1;
+  task.revealed = true;
+  advance(task, end);
 });
 
 async function start() {

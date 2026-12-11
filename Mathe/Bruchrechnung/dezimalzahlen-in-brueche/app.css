@@ -110,6 +110,10 @@
   gap: 8px;
   margin-top: 14px;
 }
+.dezimaluebung .exercise-actions:not(:has(button:not([hidden]))) { display: none; }
+.dezimaluebung .reduction-decision { margin-top: 14px; }
+.dezimaluebung .reduction-decision p { font-weight: 650; }
+.dezimaluebung .reduction-decision .exercise-actions { margin-top: 6px; }
 
 .dezimaluebung button {
   min-height: 44px;

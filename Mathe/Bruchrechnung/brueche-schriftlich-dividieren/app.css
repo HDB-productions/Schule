@@ -178,6 +178,7 @@
   background: #e8f4f4;
 }
 .schriftdivision .keypad button { padding: 7px 0; font-size: 1.05rem; touch-action: manipulation; }
+.schriftdivision .keypad [data-check] { grid-column: 1 / -1; }
 .schriftdivision .keypad button:active { background: var(--accent); color: #fff; }
 .schriftdivision .primary-button { border-color: var(--accent); background: var(--accent); color: #fff; }
 .schriftdivision .primary-button:hover { border-color: var(--accent-strong); background: var(--accent-strong); }

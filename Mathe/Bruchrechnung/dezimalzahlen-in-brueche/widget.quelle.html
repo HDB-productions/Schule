@@ -25,11 +25,19 @@
                   <span aria-hidden="true">:</span>
                   <input type="text" data-divisor aria-label="Kürzungszahl" inputmode="numeric" maxlength="8" autocomplete="off" spellcheck="false" aria-describedby="dezimalbrueche-rueckmeldung">
                 </label>
+                <span class="operation" data-accepted-divisor role="math" hidden></span>
               </div>
-              <div class="fraction-entry" role="group" aria-label="Bruch">
+              <div class="fraction-entry" data-fraction-entry role="group" aria-label="Bruch">
                 <label><span>Zähler</span><input type="text" data-numerator inputmode="numeric" maxlength="8" autocomplete="off" spellcheck="false" aria-describedby="dezimalbrueche-rueckmeldung"></label>
                 <label><span>Nenner</span><input type="text" data-denominator inputmode="numeric" maxlength="8" autocomplete="off" spellcheck="false" aria-describedby="dezimalbrueche-rueckmeldung"></label>
               </div>
+            </div>
+          </div>
+          <div class="reduction-decision" data-decisions role="group" aria-labelledby="dezimalbrueche-weiter" hidden>
+            <p id="dezimalbrueche-weiter" data-decision-prompt tabindex="-1">Kannst du den Bruch noch weiter kürzen?</p>
+            <div class="exercise-actions">
+              <button type="button" data-again="yes">Ja, weiter kürzen</button>
+              <button type="button" data-again="no">Nein, fertig gekürzt</button>
             </div>
           </div>
           <div class="exercise-actions">
