@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Was passiert? · Physik-Quiz</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6fc;color:#122244;font:600 clamp(17px,1.55vw,32px)/1.25 system-ui,sans-serif}
+main{width:min(92%,1720px);margin:auto;min-height:100svh;display:flex;flex-direction:column;gap:2.4vh;padding:3vh 0}
+header,footer,.brand,.controls,button,.answer{display:flex;align-items:center;gap:.7em}
+header,footer{justify-content:space-between}
+.brand{font-weight:850;letter-spacing:-.03em}
+svg{width:2.1em;background:#244dd4;border-radius:30%;color:white}
+button,select{font:inherit;color:inherit;border:1px solid #bec9df;background:white;border-radius:.65em;padding:.6em .9em;cursor:pointer}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,select:focus-visible{outline:4px solid #dc7900;outline-offset:3px}
+#progress{display:flex;gap:.4em}
+#progress i{height:.32em;flex:1;background:#d6def0;border-radius:2em}
+#progress .past{background:#849de9}
+#progress .current{background:#234bd4}
+section{margin:auto 0}
+#topic{color:#244dd4;text-transform:uppercase;letter-spacing:.11em;font-size:.86em;font-weight:800}
+h1{font-size:clamp(28px,min(3.55vw,6.1vh),78px);line-height:1.13;letter-spacing:-.035em;margin:.32em 0 .75em;text-wrap:balance}
+#answers{display:grid;grid-template-columns:1fr 1fr;gap:1.2vw;grid-auto-rows:1fr}
+.answer{background:white;border:2px solid #dce3f2;border-radius:.8em;padding:.85em;font-size:clamp(21px,min(2.12vw,3.8vh),48px);min-height:15vh;box-shadow:0 4px 0 #1529520a}
+b{background:#e8eeff;color:#2346bd;display:grid;place-items:center;min-width:1.85em;height:1.85em;border-radius:50%}
+.correct{background:#b6f4ce;border-color:#08763e;color:#053d23}
+.correct b{background:#07683a;color:white}
+.correct:after{content:"✓";margin-left:auto;font-size:1.35em}
+#next{background:#234bd4;color:white;border-color:transparent;justify-content:center;min-width:8em;font-size:1.15em}
+#next:hover{background:#183ba9}
+#why{flex:1;color:#15462f}
+#why:empty:after{content:"Erst abstimmen, dann auflösen.";color:#506083}
+footer{min-height:4.2em;gap:1.4em}
+@media(min-width:761px) and (max-aspect-ratio:3/1) and (max-height:740px), (min-aspect-ratio:19/10){
+main{padding:1.8vh 0;gap:1.6vh}
+.answer{padding:.68em}
+footer{min-height:3.7em;font-size:.92em}
+}
+@media(max-width:760px),(orientation:portrait){
+#answers{grid-template-columns:1fr;gap:10px}
+.answer{min-height:0;font-size:1.14em;padding:.68em}
+footer{flex-wrap:wrap;gap:.6em}
+#why{order:-1;flex-basis:100%}
+#full{display:none}
+.brand{font-size:.92em}select{font-size:.9em}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="24" cy="24" rx="19" ry="7" transform="rotate(42 24 24)"/><ellipse cx="24" cy="24" rx="19" ry="7" transform="rotate(-42 24 24)"/><circle cx="24" cy="24" r="3" fill="#ffda67" stroke="none"/></svg>Physik-Quiz</div>
+<div class="controls"><select id="jump" aria-label="Frage auswählen"></select><button id="full">Vollbild</button></div>
+</header>
+<div id="progress" aria-hidden="true"></div>
+<section aria-live="polite">
+<div id="topic"></div>
+<h1></h1>
+<div id="answers"></div>
+</section>
+<footer><button id="back" aria-label="Einen Schritt zurück">← Zurück</button><div id="why" role="status"></div><button id="next">Weiter →</button></footer>
+</main>
+<script>
+const questions = [
+{
+ topic:"Zwei Bälle",
+ question:"Ein Tennisball liegt auf einem Basketball. Ich lasse beide gleichzeitig fallen. Wie hoch springen sie im Vergleich zum getrennten Fall?",
+ answers:["Beide springen genauso hoch wie allein.","Beide springen höher als allein.","Der Basketball springt weniger hoch, der Tennisball deutlich höher.","Beide springen weniger hoch als allein."],
+ key:2,why:"Beim Zusammenstoß gibt der zurückspringende Basketball einen Teil seiner Bewegungsenergie an den leichteren Tennisball ab."
+},
+{
+ topic:"Der Stirlingmotor",
+ question:"Was reicht aus, um diesen Niedertemperatur-Stirlingmotor nach dem Anstoßen am Laufen zu halten?",
+ answers:["Eine Tasse warmer Tee unter dem Motor.","Ein Stromkabel an der Schwungscheibe.","Ein paar Tropfen Benzin im Zylinder.","Ein Magnet neben der Schwungscheibe."],
+ key:0,why:"Der warme Tee unten und die kühlere Raumluft oben sorgen für den Temperaturunterschied, den der Motor braucht."
+},
+{
+ topic:"Kupfer und Magnet · Runde 1",
+ question:"Ich halte einen Magneten ganz still neben ein Stück Kupfer. Was sehen wir mit bloßem Auge?",
+ answers:["Das Kupfer bewegt sich zum Magneten hin.","Das Kupfer weicht deutlich zurück.","Das Kupfer verfärbt sich.","Das Kupfer bewegt sich nicht sichtbar."],
+ key:3,why:"Kupfer wird von einem Magneten äußerst schwach abgestoßen. Bei diesem Versuch ist das mit bloßem Auge kaum zu erkennen."
+},
+{
+ topic:"Kupfer und Magnet · Runde 2",
+ question:"Ich lasse einen starken Magneten durch das senkrechte Kupferrohr fallen. Wie schnell fällt er im Vergleich zum freien Fall?",
+ answers:["Genauso schnell.","Deutlich langsamer.","Deutlich schneller.","Er kehrt um und schießt oben heraus."],
+ key:1,why:"Der bewegte Magnet erzeugt Wirbelströme im Kupfer. Ihr Magnetfeld bremst seinen Fall."
+},
+{
+ topic:"Der geheimnisvolle Stab",
+ question:"Ich drücke den Knopf und lasse einen Folienring auf den Stab sinken. Was passiert nach der Berührung?",
+ answers:["Die Folie leuchtet auf.","Sie wickelt sich fest um den Stab.","Sie springt weg und lässt sich in der Luft halten.","Aus der Folie sprühen Funken."],
+ key:2,why:"Stab und Folie sind nach der Berührung gleichnamig geladen. Sie stoßen sich ab."
+},
+{
+ topic:"Das schwebende Bild",
+ question:"Wie entsteht das Bild der kleinen Figur, das über der Öffnung zu schweben scheint?",
+ answers:["Zwei gebogene Spiegel lenken das Licht um.","Ein Laser zeichnet die Figur in die Luft.","Eine Lupe vergrößert eine winzige Figur.","Ein versteckter Bildschirm zeigt ein Video."],
+ key:0,why:"Zwei Hohlspiegel lenken das Licht der Figur so um, dass die Strahlen über der Öffnung wieder zusammentreffen. Dort entsteht ein reelles Bild."
+},
+...["schnell nach rechts weg","langsam und gleichmäßig nach rechts"].map((move,i)=>({
+ topic:"Münze, Karte und Becher · Runde "+(i+1),
+ question:"Eine Münze liegt mittig auf einer Karte über einem Becher. Ich "+(i?"ziehe":"schnippe")+" die Karte "+move+". Was macht die Münze?",
+ answers:["Sie bleibt auf der Karte und bewegt sich mit ihr nach rechts.","Sie fällt fast senkrecht in den Becher.","Sie landet rechts neben dem Becher.","Sie landet links neben dem Becher."],
+ key:i?0:1,why:i?"Die Haftreibung reicht aus, um die Münze zusammen mit der Karte zu beschleunigen.":"Die Reibung wirkt nur kurz. Wegen ihrer Trägheit bewegt sich die Münze kaum seitwärts, bevor sie fällt."
+})),
+{
+ topic:"Stahlwolle und Blockbatterie",
+ question:"Ich berühre feine Stahlwolle kurz mit beiden Batteriepolen. Welche Antwort beschreibt den gesamten Ablauf am besten?",
+ answers:["Die Stahlwolle leuchtet, solange die Batterie sie berührt.","Die Stahlwolle wird abgestoßen und springt weg.","Die Stahlwolle beginnt zu brennen und glüht auch ohne Batterie weiter.","Die Stahlwolle wird magnetisch und bleibt an der Batterie hängen."],
+ key:2,why:"Der Strom erhitzt die feinen Eisendrähte. Beim Verbrennen reagiert Eisen mit Sauerstoff und setzt weitere Wärme frei."
+},
+{
+ topic:"Die Kerze unter dem Glas · Runde 1",
+ question:"Ein brennendes Teelicht schwimmt in einer Petrischale. Ich stülpe ein Becherglas darüber, bis der Rand ins Wasser taucht. Was passiert?",
+ answers:["Das Glas zerspringt durch die Hitze.","Die Flamme leuchtet kurz hell auf. Der Wasserstand bleibt gleich.","Die Flamme erlischt. Das Wasser steigt im Glas und hebt das Teelicht an.","Die Flamme geht einfach aus. Der Wasserstand bleibt gleich."],
+ key:2,why:"Ein Teil der warmen Luft entweicht. Beim Abkühlen sinkt der Druck im Glas. Der äußere Luftdruck drückt Wasser hinein."
+},
+{
+ topic:"Die Kerze unter dem Glas · Runde 2",
+ question:"Diesmal ist Spiritusdampf im Glas. Wie bewegt sich das Teelicht im Vergleich zur ersten Runde?",
+ answers:["Es steigt schneller, aber genauso hoch.","Es steigt langsamer und weniger hoch.","Es steigt schneller und deutlich höher.","Es steigt genauso schnell und genauso hoch."],
+ key:2,why:"Bei unseren bisherigen Versuchen entwich durch die stärkere Erwärmung vermutlich mehr Gas. Beim Abkühlen drückte der äußere Luftdruck mehr Wasser ins Glas."
+}
+];
+const get=id=>document.getElementById(id);
+const jump=get("jump"), next=get("next"), back=get("back"), full=get("full");
+let step=0;
+const last=2*questions.length-1;
+questions.forEach((q,i)=>{
+ jump.add(new Option("Frage "+(i+1)+" / "+questions.length,i));
+ get("progress").append(document.createElement("i"));
+});
+function render(){
+ const index=Math.floor(step/2), shown=step%2, q=questions[index];
+ jump.selectedIndex=index;
+ Array.from(get("progress").children).forEach((el,i)=>el.className=i<index?"past":i===index?"current":"");
+ get("topic").textContent=q.topic;
+ document.querySelector("h1").textContent=q.question;
+ get("answers").replaceChildren(...q.answers.map((answer,i)=>{
+  const card=document.createElement("div"), letter=document.createElement("b");
+  card.className=shown && q.key===i?"answer correct":"answer";
+  letter.textContent="ABCD"[i];
+  card.append(letter,answer);
+  return card;
+ }));
+ get("why").textContent=shown?"Richtig ist "+"ABCD"[q.key]+". "+q.why:"";
+ next.textContent=step===last?"Von vorn ↻":shown?"Nächste Frage →":"Weiter →";
+ back.disabled=step===0;
+}
+next.onclick=()=>{step=(step+1)%(last+1);render()};
+back.onclick=()=>{step=Math.max(0,step-1);render()};
+jump.onchange=()=>{step=2*jump.selectedIndex;render();jump.blur()};
+full.hidden=!document.fullscreenEnabled;
+full.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+document.onfullscreenchange=()=>full.textContent=document.fullscreenElement?"Verkleinern":"Vollbild";
+document.addEventListener("keydown",event=>{
+ if(event.target===jump || event.altKey || event.ctrlKey || event.metaKey)return;
+ const key=event.key;
+ if(!["ArrowRight","ArrowLeft"," ","PageDown","PageUp"].includes(key))return;
+ event.preventDefault();
+ if(!event.repeat)(key==="ArrowLeft"||key==="PageUp"?back:next).click();
+});
+render();
+</script>
+</body>
+</html>
