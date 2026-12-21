@@ -27,11 +27,12 @@ h1{font-size:clamp(28px,min(3.55vw,6.1vh),78px);line-height:1.13;letter-spacing:
 b{background:#e8eeff;color:#2346bd;display:grid;place-items:center;min-width:1.85em;height:1.85em;border-radius:50%}
 .correct{background:#b6f4ce;border-color:#08763e;color:#053d23}
 .correct b{background:#07683a;color:white}
-.correct:after{content:"✓";margin-left:auto;font-size:1.35em}
 #next{background:#234bd4;color:white;border-color:transparent;justify-content:center;min-width:8em;font-size:1.15em}
 #next:hover{background:#183ba9}
-#why{flex:1;color:#15462f}
-#why:empty:after{content:"Erst abstimmen, dann auflösen.";color:#506083}
+#why{flex:1;color:#15462f;position:relative}
+#why.pending span{visibility:hidden}
+#why.pending:after{content:"Erst abstimmen, dann auflösen.";color:#506083;position:absolute;inset:0;display:flex;align-items:center}
+@media(min-width:761px) and (orientation:landscape){#next{width:11em}}
 footer{min-height:4.2em;gap:1.4em}
 @media(min-width:761px) and (max-aspect-ratio:3/1) and (max-height:740px), (min-aspect-ratio:19/10){
 main{padding:1.8vh 0;gap:1.6vh}
@@ -146,7 +147,10 @@ function render(){
   card.append(letter,answer);
   return card;
  }));
- get("why").textContent=shown?"Richtig ist "+"ABCD"[q.key]+". "+q.why:"";
+ const explanation=document.createElement("span");
+ explanation.textContent="Richtig ist "+"ABCD"[q.key]+". "+q.why;
+ get("why").classList.toggle("pending",!shown);
+ get("why").replaceChildren(explanation);
  next.textContent=step===last?"Von vorn ↻":shown?"Nächste Frage →":"Weiter →";
  back.disabled=step===0;
 }
